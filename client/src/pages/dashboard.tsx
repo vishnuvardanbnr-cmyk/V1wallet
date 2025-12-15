@@ -820,9 +820,28 @@ export default function Dashboard() {
           {/* Right Column: Wallet List for Selected Chain */}
           <div className="flex-1 min-h-0 overflow-y-auto p-2 sm:p-4" style={{ overscrollBehavior: 'contain' }}>
             {!selectedChain ? (
-              <div className="h-full flex flex-col items-center justify-center text-center">
-                <Wallet className="h-12 w-12 text-muted-foreground/50 mb-4" />
-                <p className="text-muted-foreground">Select a chain to view wallets</p>
+              <div className="space-y-3">
+                <h3 className="font-semibold text-lg mb-4">Select a Chain</h3>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                  {chainsWithWallets.map((chain) => (
+                    <Card
+                      key={chain.id}
+                      className="hover-elevate cursor-pointer"
+                      onClick={() => {
+                        setSelectedChain(chain);
+                        setSelectedWallet(null);
+                        setViewLevel('wallets');
+                      }}
+                      data-testid={`card-chain-${chain.symbol}`}
+                    >
+                      <CardContent className="p-3 flex flex-col items-center gap-2">
+                        <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                        <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
+                        <span className="text-xs text-muted-foreground">{formatUSD(getChainUSDValue(chain))}</span>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
               </div>
             ) : viewLevel === 'wallets' ? (
               <div className="space-y-3">
