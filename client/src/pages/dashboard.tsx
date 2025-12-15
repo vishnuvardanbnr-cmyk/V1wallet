@@ -756,7 +756,7 @@ export default function Dashboard() {
         <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* Left Column: Chain List (always visible) */}
           <div className="w-20 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto py-2" style={{ overscrollBehavior: 'contain' }}>
+            <div className="flex-1 overflow-y-auto py-2 scrollbar-hide" style={{ overscrollBehavior: 'contain', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
               {chainsWithWallets.map((chain) => (
                 <div
                   key={chain.id}
