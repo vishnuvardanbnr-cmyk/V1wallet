@@ -734,13 +734,44 @@ export default function Dashboard() {
           {selectedChain && (
             <>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              <button 
-                onClick={() => { setViewLevel('wallets'); setSelectedWallet(null); }}
-                className={`${viewLevel === 'wallets' ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                data-testid="breadcrumb-wallets"
-              >
-                {selectedChain.name}
-              </button>
+              {viewLevel === 'tokens' ? (
+                <Select
+                  value={selectedChain.id}
+                  onValueChange={(chainId) => {
+                    const chain = chainsWithWallets.find(c => c.id === chainId);
+                    if (chain) {
+                      setSelectedChain(chain);
+                      setSelectedWallet(null);
+                      setViewLevel('wallets');
+                    }
+                  }}
+                >
+                  <SelectTrigger className="h-7 text-sm border-0 bg-transparent p-0 gap-1" data-testid="select-chain-dropdown">
+                    <div className="flex items-center gap-2">
+                      <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
+                      <SelectValue>{selectedChain.name}</SelectValue>
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {chainsWithWallets.map((chain) => (
+                      <SelectItem key={chain.id} value={chain.id} data-testid={`select-chain-option-${chain.symbol}`}>
+                        <div className="flex items-center gap-2">
+                          <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                          <span>{chain.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <button 
+                  onClick={() => { setViewLevel('wallets'); setSelectedWallet(null); }}
+                  className={`${viewLevel === 'wallets' ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  data-testid="breadcrumb-wallets"
+                >
+                  {selectedChain.name}
+                </button>
+              )}
             </>
           )}
           {selectedWallet && (
@@ -755,25 +786,27 @@ export default function Dashboard() {
 
         {/* Main Content - Side by Side Layout */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          {/* Left Column: Chain List (always visible) */}
-          <div className="w-20 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto py-2 scrollbar-hide" style={{ overscrollBehavior: 'contain', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-              {chainsWithWallets.map((chain) => (
-                <div
-                  key={chain.id}
-                  className={`p-3 cursor-pointer flex justify-center hover-elevate ${selectedChain?.id === chain.id ? 'bg-muted border-r-2 border-primary' : ''}`}
-                  onClick={() => {
-                    setSelectedChain(chain);
-                    setSelectedWallet(null);
-                    setViewLevel('wallets');
-                  }}
-                  data-testid={`chain-icon-${chain.symbol}`}
-                >
-                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
-                </div>
-              ))}
+          {/* Left Column: Chain List (hidden when wallet selected) */}
+          {viewLevel !== 'tokens' && (
+            <div className="w-20 flex flex-col min-h-0">
+              <div className="flex-1 overflow-y-auto py-2 scrollbar-hide" style={{ overscrollBehavior: 'contain', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                {chainsWithWallets.map((chain) => (
+                  <div
+                    key={chain.id}
+                    className={`p-3 cursor-pointer flex justify-center hover-elevate ${selectedChain?.id === chain.id ? 'bg-muted border-r-2 border-primary' : ''}`}
+                    onClick={() => {
+                      setSelectedChain(chain);
+                      setSelectedWallet(null);
+                      setViewLevel('wallets');
+                    }}
+                    data-testid={`chain-icon-${chain.symbol}`}
+                  >
+                    <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Right Column: Wallet List for Selected Chain */}
           <div className="flex-1 min-h-0 overflow-y-auto p-4" style={{ overscrollBehavior: 'contain' }}>
