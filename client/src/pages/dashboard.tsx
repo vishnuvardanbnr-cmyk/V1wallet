@@ -336,6 +336,7 @@ function DashboardSkeleton() {
 export default function Dashboard() {
   const { isConnected, isUnlocked, chains, wallets, refreshBalances, refreshWalletBalance, topAssets, enabledAssetIds, isLoadingAssets, refreshTopAssets, createAdditionalWallet, createWalletWithNewSeed, walletMode, isLoading, selectedAccountIndex, setSelectedAccountIndex, availableAccounts, visibleWallets, customTokens, balanceCacheStatus, hasSoftWalletSetup, hasHardWalletSetup } = useWallet();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [prices, setPrices] = useState<PriceData>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [assetSearch, setAssetSearch] = useState("");
@@ -1482,7 +1483,11 @@ export default function Dashboard() {
               </div>
 
               {/* Native Token Card */}
-              <Card data-testid={`card-token-native`}>
+              <Card 
+                className="cursor-pointer hover:bg-muted/30 transition-colors"
+                onClick={() => navigate(`/wallet/${selectedChain.id}/token/native`)}
+                data-testid={`card-token-native`}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-center gap-4">
                     <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
@@ -1547,7 +1552,12 @@ export default function Dashboard() {
                   const balance = customTokenBalances[token.id] || "0";
                   
                   return (
-                    <Card key={token.id} data-testid={`card-custom-token-${token.id}`}>
+                    <Card 
+                      key={token.id} 
+                      className="cursor-pointer hover:bg-muted/30 transition-colors"
+                      onClick={() => navigate(`/wallet/${selectedChain.id}/token/${token.id}`)}
+                      data-testid={`card-custom-token-${token.id}`}
+                    >
                       <CardContent className="p-4">
                         <div className="flex items-center gap-4">
                           <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-sm font-semibold">
