@@ -827,69 +827,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           label: w.label,
         }));
         
-        // Check for new chains that need addresses derived
-        const currentChains = chains.length > 0 ? chains : DEFAULT_CHAINS.map((c, i) => ({
-          ...c,
-          id: `chain-${i}`,
-        }));
-        
-        // Get unique account indices from stored wallets
-        const accountIndices = [...new Set(storedWallets.map(w => w.accountIndex ?? 0))];
-        
-        // Find chains that don't have wallets yet (for account index 0)
-        const existingChainIds = new Set(storedWallets.filter(w => (w.accountIndex ?? 0) === 0).map(w => w.chainId));
-        const missingChains = currentChains.filter(c => !existingChainIds.has(c.id));
-        
-        if (missingChains.length > 0) {
-          // Derive addresses for missing chains
-          let mnemonic: string | null = null;
-          if (walletMode === "soft_wallet") {
-            mnemonic = softWallet.getSeedPhrase();
-          } else {
-            mnemonic = await hardwareWallet.getSeedPhraseFromDevice();
-          }
-          
-          if (mnemonic) {
-            const missingSymbols = missingChains.map(c => c.symbol);
-            const newAddresses = await deriveAllAddresses(mnemonic, missingSymbols, 0);
-            
-            for (const derived of newAddresses) {
-              const chain = missingChains.find(c => c.symbol === derived.chainSymbol);
-              if (!chain || !derived.address) continue;
-              
-              const walletId = `wallet-${chain.id}-${derived.address.slice(0, 8)}`;
-              const newWallet: Wallet = {
-                id: walletId,
-                deviceId: walletMode === "soft_wallet" ? "soft" : "hard",
-                chainId: chain.id,
-                address: derived.address,
-                balance: "0",
-                isActive: true,
-                accountIndex: 0,
-              };
-              mappedWallets.push(newWallet);
-              
-              // Save new wallet to storage
-              const storedWallet: StoredWallet = {
-                id: walletId,
-                address: derived.address,
-                chainId: chain.id,
-                chainName: chain.name,
-                chainSymbol: chain.symbol,
-                balance: "0",
-                path: derived.path,
-                lastUpdated: new Date().toISOString(),
-                accountIndex: 0,
-              };
-              if (walletMode === "soft_wallet") {
-                await clientStorage.saveSoftWalletData([...storedWallets, storedWallet]);
-              } else {
-                await clientStorage.saveHardWalletData([...storedWallets, storedWallet]);
-              }
-            }
-          }
-        }
-        
+        // Don't auto-derive for new chains - user manually adds chains they want
+        // Just load existing wallets from storage
         setWallets(mappedWallets);
         if (walletMode === "soft_wallet") {
           setSoftWallets(mappedWallets);
@@ -900,6 +839,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    // New wallet - start with empty chains, user will add them manually
+    // Just mark wallet as set up with empty wallet list
     setIsLoading(true);
     try {
       const currentChains = chains.length > 0 ? chains : DEFAULT_CHAINS.map((c, i) => ({
@@ -907,127 +848,30 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         id: `chain-${i}`,
       }));
       
+      // Start with empty wallets - user adds chains manually via "Add Chain"
       const newWallets: Wallet[] = [];
-      const chainSymbols = currentChains.map(c => c.symbol);
-      
-      if (walletMode === "soft_wallet") {
-        // Use softWallet.deriveAddresses() for soft wallet mode
-        const derivedAddresses = await softWallet.deriveAddresses(chainSymbols);
-        
-        for (const derived of derivedAddresses) {
-          const chain = currentChains.find(c => c.symbol === derived.chainSymbol);
-          if (!chain || !derived.address) continue;
-          
-          const walletId = `wallet-${chain.id}-${derived.address.slice(0, 8)}`;
-          
-          const wallet: Wallet = {
-            id: walletId,
-            deviceId: "soft",
-            chainId: chain.id,
-            address: derived.address,
-            balance: "0",
-            isActive: true,
-            accountIndex: 0,
-          };
-          
-          newWallets.push(wallet);
-        }
-      } else {
-        // Hard wallet mode - try to get mnemonic for proper multi-chain derivation
-        const mnemonic = await hardwareWallet.getSeedPhraseFromDevice();
-        
-        if (mnemonic) {
-          // Use proper multi-chain address derivation
-          const derivedAddresses = await deriveAllAddresses(mnemonic, chainSymbols);
-          
-          for (const derived of derivedAddresses) {
-            const chain = currentChains.find(c => c.symbol === derived.chainSymbol);
-            if (!chain || !derived.address) continue;
-            
-            const walletId = `wallet-${chain.id}-${derived.address.slice(0, 8)}`;
-            
-            const wallet: Wallet = {
-              id: walletId,
-              deviceId: "hard",
-              chainId: chain.id,
-              address: derived.address,
-              balance: "0",
-              isActive: true,
-              accountIndex: 0,
-            };
-            
-            newWallets.push(wallet);
-          }
-        } else {
-          // Fallback: use hardware wallet's EVM derivation for EVM chains only
-          const evmChains = currentChains.filter(c => c.chainId > 0);
-          const chainIds = evmChains.map(c => c.chainId);
-          
-          const derivedAddresses = await hardwareWallet.getMultipleAddresses(chainIds);
-          
-          for (const derived of derivedAddresses) {
-            const chain = evmChains.find(c => c.chainId === derived.chainId);
-            if (!chain) continue;
-            
-            const walletId = `wallet-${chain.id}-${derived.address.slice(0, 8)}`;
-            
-            const wallet: Wallet = {
-              id: walletId,
-              deviceId: "hard",
-              chainId: chain.id,
-              address: derived.address,
-              balance: "0",
-              isActive: true,
-              accountIndex: 0,
-            };
-            
-            newWallets.push(wallet);
-          }
-        }
-      }
-      
       setWallets(newWallets);
       
-      // Save to mode-specific storage and mark as set up
-      if (storageInitialized && newWallets.length > 0) {
-        const storedWalletsForMode: StoredWallet[] = newWallets.map(w => {
-          const chain = currentChains.find(c => c.id === w.chainId);
-          return {
-            id: w.id,
-            address: w.address,
-            chainId: w.chainId,
-            chainName: chain?.name || "",
-            chainSymbol: chain?.symbol || "",
-            balance: w.balance,
-            path: "m/44'/60'/0'/0/0",
-            lastUpdated: new Date().toISOString(),
-            accountIndex: w.accountIndex ?? 0,
-            label: w.label,
-          };
-        });
-        
+      // Mark wallet as set up (with empty chain list)
+      if (storageInitialized) {
         if (walletMode === "soft_wallet") {
-          await clientStorage.saveSoftWalletData(storedWalletsForMode);
+          await clientStorage.saveSoftWalletData([]);
           await clientStorage.setSoftWalletSetup(true);
           setHasSoftWalletSetup(true);
-          setSoftWallets(newWallets);
+          setSoftWallets([]);
         } else {
-          await clientStorage.saveHardWalletData(storedWalletsForMode);
+          await clientStorage.saveHardWalletData([]);
           await clientStorage.setHardWalletSetup(true);
           setHasHardWalletSetup(true);
-          setHardWallets(newWallets);
+          setHardWallets([]);
         }
       }
       
       if (chains.length === 0) {
         setChains(currentChains);
       }
-      
-      if (newWallets.length > 0 && !selectedChainId) {
-        setSelectedChainId(newWallets[0].chainId);
-      }
     } catch (err: any) {
-      setError(err.message || "Failed to derive wallets");
+      setError(err.message || "Failed to initialize wallet");
     } finally {
       setIsLoading(false);
     }
