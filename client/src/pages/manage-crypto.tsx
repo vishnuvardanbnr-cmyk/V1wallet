@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useWallet } from "@/lib/wallet-context";
 import { formatUSD } from "@/lib/price-service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,8 +23,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, TrendingUp, TrendingDown, RefreshCw, CheckSquare, Square, Plus, Trash2, Loader2, AlertCircle } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, RefreshCw, CheckSquare, Square, Plus, Trash2, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { getTokenInfo } from "@/lib/blockchain";
+import { Link, useSearch } from "wouter";
 
 const SUPPORTED_CHAINS = [
   { id: 'ETH', name: 'Ethereum (ERC-20)', evmChainId: 1, rpcUrl: 'https://eth.llamarpc.com', type: 'evm' as const },
@@ -48,9 +49,26 @@ export default function ManageCrypto() {
     removeCustomToken,
   } = useWallet();
 
+  // Get chain from URL params
+  const searchString = useSearch();
+  const urlParams = new URLSearchParams(searchString);
+  const chainFromUrl = urlParams.get('chain');
+  const isChainSpecific = !!chainFromUrl;
+
+  // Get available chains based on URL param
+  const availableChains = isChainSpecific 
+    ? SUPPORTED_CHAINS.filter(c => c.id === chainFromUrl)
+    : SUPPORTED_CHAINS;
+  
+  const chainData = SUPPORTED_CHAINS.find(c => c.id === chainFromUrl);
+  const tokenTypeLabel = chainFromUrl === 'ETH' ? 'ERC-20' :
+                         chainFromUrl === 'BNB' ? 'BEP-20' :
+                         chainFromUrl === 'TRX' ? 'TRC-20' :
+                         chainData?.name || 'custom';
+
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [selectedChain, setSelectedChain] = useState("");
+  const [selectedChain, setSelectedChain] = useState(chainFromUrl || "");
   const [contractAddress, setContractAddress] = useState("");
   const [tokenInfo, setTokenInfo] = useState<{ name: string; symbol: string; decimals: number } | null>(null);
   const [isFetchingInfo, setIsFetchingInfo] = useState(false);
@@ -59,6 +77,13 @@ export default function ManageCrypto() {
   const [manualName, setManualName] = useState("");
   const [manualSymbol, setManualSymbol] = useState("");
   const [manualDecimals, setManualDecimals] = useState("18");
+
+  // Update selected chain when URL param changes
+  useEffect(() => {
+    if (chainFromUrl && SUPPORTED_CHAINS.some(c => c.id === chainFromUrl)) {
+      setSelectedChain(chainFromUrl);
+    }
+  }, [chainFromUrl]);
 
   const filteredAssets = useMemo(() => {
     if (!searchQuery.trim()) return topAssets;
@@ -179,11 +204,19 @@ export default function ManageCrypto() {
     <div className="container mx-auto p-6 max-w-4xl">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
+          {isChainSpecific && (
+            <Link href="/" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Dashboard
+            </Link>
+          )}
           <h1 className="text-2xl font-semibold" data-testid="text-page-title">
-            Manage Crypto
+            {isChainSpecific ? `Add ${tokenTypeLabel} Token` : 'Manage Crypto'}
           </h1>
           <p className="text-muted-foreground">
-            Choose which cryptocurrencies to display on your dashboard. Enable or disable assets to customize your view.
+            {isChainSpecific 
+              ? `Add a custom ${tokenTypeLabel} token to track in your ${chainData?.name || chainFromUrl} wallet.`
+              : 'Choose which cryptocurrencies to display on your dashboard. Enable or disable assets to customize your view.'}
           </p>
         </div>
 
@@ -210,18 +243,20 @@ export default function ManageCrypto() {
                   <DialogHeader>
                     <DialogTitle>Add Custom Token</DialogTitle>
                     <DialogDescription>
-                      Add an ERC-20, BEP-20, or TRC-20 token by entering its contract address.
+                      {isChainSpecific 
+                        ? `Add a ${tokenTypeLabel} token by entering its contract address.`
+                        : 'Add an ERC-20, BEP-20, or TRC-20 token by entering its contract address.'}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div className="space-y-2">
                       <Label htmlFor="chain">Blockchain Network</Label>
-                      <Select value={selectedChain} onValueChange={handleChainChange}>
+                      <Select value={selectedChain} onValueChange={handleChainChange} disabled={isChainSpecific}>
                         <SelectTrigger id="chain" data-testid="select-chain">
                           <SelectValue placeholder="Select a network" />
                         </SelectTrigger>
                         <SelectContent>
-                          {SUPPORTED_CHAINS.map((chain) => (
+                          {availableChains.map((chain) => (
                             <SelectItem key={chain.id} value={chain.id}>
                               {chain.name}
                             </SelectItem>
@@ -342,14 +377,27 @@ export default function ManageCrypto() {
             </div>
           </CardHeader>
           <CardContent>
-            {customTokens.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                <p>No custom tokens added yet.</p>
-                <p className="text-sm">Click "Add Custom Token" to track any ERC-20, BEP-20, or TRC-20 token.</p>
-              </div>
-            ) : (
+            {(() => {
+              const tokensToShow = isChainSpecific 
+                ? customTokens.filter(t => t.chainId === chainFromUrl)
+                : customTokens;
+              
+              if (tokensToShow.length === 0) {
+                return (
+                  <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                    <p>No custom tokens added yet.</p>
+                    <p className="text-sm">
+                      {isChainSpecific 
+                        ? `Click "Add Custom Token" to track any ${tokenTypeLabel} token.`
+                        : 'Click "Add Custom Token" to track any ERC-20, BEP-20, or TRC-20 token.'}
+                    </p>
+                  </div>
+                );
+              }
+              
+              return (
               <div className="space-y-2">
-                {customTokens.map((token) => {
+                {tokensToShow.map((token) => {
                   const chain = SUPPORTED_CHAINS.find(c => c.id === token.chainId);
                   return (
                     <div
@@ -381,10 +429,12 @@ export default function ManageCrypto() {
                   );
                 })}
               </div>
-            )}
+              );
+            })()}
           </CardContent>
         </Card>
 
+        {!isChainSpecific && (
         <Card>
           <CardHeader className="pb-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -514,6 +564,7 @@ export default function ManageCrypto() {
             )}
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );

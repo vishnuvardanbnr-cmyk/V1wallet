@@ -1104,7 +1104,7 @@ export default function Dashboard() {
 
               {/* Add Custom Token Button - Always shown at the end */}
               <Card className="hover-elevate cursor-pointer" data-testid="card-add-custom-token">
-                <Link href="/manage-crypto">
+                <Link href={`/manage-crypto?chain=${selectedChain.symbol}`}>
                   <CardContent className="p-4">
                     <div className="flex items-center gap-4">
                       <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
@@ -1112,7 +1112,14 @@ export default function Dashboard() {
                       </div>
                       <div className="flex-1">
                         <h3 className="font-semibold">Add Custom Token</h3>
-                        <p className="text-sm text-muted-foreground">Import ERC-20 tokens</p>
+                        <p className="text-sm text-muted-foreground">
+                          {selectedChain.symbol === 'ETH' ? 'Import ERC-20 tokens' :
+                           selectedChain.symbol === 'BNB' ? 'Import BEP-20 tokens' :
+                           selectedChain.symbol === 'MATIC' ? 'Import Polygon tokens' :
+                           selectedChain.symbol === 'ARB' ? 'Import Arbitrum tokens' :
+                           selectedChain.symbol === 'TRX' ? 'Import TRC-20 tokens' :
+                           `Import ${selectedChain.name} tokens`}
+                        </p>
                       </div>
                     </div>
                   </CardContent>
