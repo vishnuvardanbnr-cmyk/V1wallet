@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -58,6 +58,7 @@ export default function TokenDetail() {
   const params = useParams<{ chainId: string; tokenId: string }>();
   const { chainId, tokenId } = params;
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const { chains, visibleWallets, customTokens, topAssets, refreshWalletBalance } = useWallet();
   
   const [prices, setPrices] = useState<PriceData>({});
@@ -129,7 +130,7 @@ export default function TokenDetail() {
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={() => window.history.back()}
+              onClick={() => navigate(`/?chain=${chainId}&wallet=${wallet?.id || ''}`)}
               data-testid="button-back"
             >
               <ArrowLeft className="h-5 w-5" />

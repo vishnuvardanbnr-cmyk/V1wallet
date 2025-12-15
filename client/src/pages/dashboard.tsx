@@ -337,6 +337,12 @@ export default function Dashboard() {
   const { isConnected, isUnlocked, chains, wallets, refreshBalances, refreshWalletBalance, topAssets, enabledAssetIds, isLoadingAssets, refreshTopAssets, createAdditionalWallet, createWalletWithNewSeed, walletMode, isLoading, selectedAccountIndex, setSelectedAccountIndex, availableAccounts, visibleWallets, customTokens, balanceCacheStatus, hasSoftWalletSetup, hasHardWalletSetup } = useWallet();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  
+  // Read URL params for restoring navigation state
+  const searchParams = new URLSearchParams(window.location.search);
+  const chainParam = searchParams.get('chain');
+  const walletParam = searchParams.get('wallet');
+  
   const [prices, setPrices] = useState<PriceData>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [assetSearch, setAssetSearch] = useState("");
@@ -354,6 +360,31 @@ export default function Dashboard() {
   const [viewLevel, setViewLevel] = useState<ViewLevel>('chains');
   const [selectedChain, setSelectedChain] = useState<Chain | null>(null);
   const [selectedWallet, setSelectedWallet] = useState<WalletType | null>(null);
+  const [stateInitialized, setStateInitialized] = useState(false);
+  
+  // Restore navigation state from URL params
+  useEffect(() => {
+    if (stateInitialized || chains.length === 0 || visibleWallets.length === 0) return;
+    
+    if (chainParam) {
+      const chain = chains.find(c => c.id === chainParam);
+      if (chain) {
+        setSelectedChain(chain);
+        if (walletParam) {
+          const wallet = visibleWallets.find(w => w.id === walletParam);
+          if (wallet) {
+            setSelectedWallet(wallet);
+            setViewLevel('tokens');
+          } else {
+            setViewLevel('wallets');
+          }
+        } else {
+          setViewLevel('wallets');
+        }
+      }
+    }
+    setStateInitialized(true);
+  }, [chainParam, walletParam, chains, visibleWallets, stateInitialized]);
   
   // Chain selection view state
   const [showAllAddedChains, setShowAllAddedChains] = useState(false);
