@@ -1276,10 +1276,22 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         id: `chain-${i}`,
       }));
 
-      // Get current wallets from storage to find next account index for this chain
+      // Get current wallets from storage (source of truth for sequential adds)
       const currentData = walletMode === "soft_wallet"
         ? await clientStorage.getSoftWalletData()
         : await clientStorage.getHardWalletData();
+      
+      // Convert stored wallets to Wallet objects for merging
+      const existingWallets: Wallet[] = currentData.map(w => ({
+        id: w.id,
+        deviceId: walletMode === "soft_wallet" ? "soft" : "hard",
+        chainId: w.chainId,
+        address: w.address,
+        balance: w.balance || "0",
+        isActive: true,
+        accountIndex: w.accountIndex ?? 0,
+        label: w.label,
+      }));
 
       // If chainId provided, get next index for that specific chain only
       const chainWallets = chainId 
@@ -1324,8 +1336,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         newWallets.push(wallet);
       }
 
-      // Merge with existing wallets
-      const mergedWallets = [...wallets, ...newWallets];
+      // Merge with existing wallets from storage (not stale state)
+      const mergedWallets = [...existingWallets, ...newWallets];
       setWallets(mergedWallets);
 
       // Save to mode-specific storage with accountIndex and label
