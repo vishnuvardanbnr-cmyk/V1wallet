@@ -944,9 +944,7 @@ export default function Dashboard() {
                     >
                       <CardContent className="p-4">
                         <div className="flex items-center gap-4">
-                          <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
-                            <Wallet className="h-6 w-6 text-muted-foreground" />
-                          </div>
+                          <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
                           <div className="flex-1 min-w-0">
                             <h3 className="font-semibold">
                               {wallet.label || `Wallet ${index + 1}`}
