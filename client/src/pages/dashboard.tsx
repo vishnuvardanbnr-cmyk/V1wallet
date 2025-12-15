@@ -790,9 +790,9 @@ export default function Dashboard() {
 
         {/* Main Content - Side by Side Layout */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          {/* Left Column: Chain List (hidden when wallet selected) */}
+          {/* Left Column: Chain List (hidden on mobile and when wallet selected) */}
           {viewLevel !== 'tokens' && (
-            <div className="w-20 flex flex-col min-h-0">
+            <div className="hidden md:flex w-20 flex-col min-h-0">
               <div className="flex-1 overflow-y-auto py-2 scrollbar-hide" style={{ overscrollBehavior: 'contain', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                 {chainsWithWallets.map((chain) => (
                   <div
@@ -813,7 +813,7 @@ export default function Dashboard() {
           )}
 
           {/* Right Column: Wallet List for Selected Chain */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-4" style={{ overscrollBehavior: 'contain' }}>
+          <div className="flex-1 min-h-0 overflow-y-auto p-2 sm:p-4" style={{ overscrollBehavior: 'contain' }}>
             {!selectedChain ? (
               <div className="h-full flex flex-col items-center justify-center text-center">
                 <Wallet className="h-12 w-12 text-muted-foreground/50 mb-4" />
@@ -933,8 +933,8 @@ export default function Dashboard() {
                         onClick={() => handleSelectWallet(wallet)}
                         data-testid={`card-wallet-${wallet.id}`}
                       >
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-4">
+                        <CardContent className="p-3 sm:p-4">
+                          <div className="flex items-center gap-2 sm:gap-4">
                             <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
                             <div className="flex-1 min-w-0">
                               <h3 className="font-semibold">
