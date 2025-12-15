@@ -860,7 +860,7 @@ export default function Dashboard() {
                       data-testid={`card-chain-${chain.symbol}`}
                     >
                       <CardContent className="p-4">
-                        <div className="flex items-center justify-center">
+                        <div className="flex items-center justify-start">
                           <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
                         </div>
                       </CardContent>
