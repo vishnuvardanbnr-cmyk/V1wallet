@@ -40,7 +40,7 @@ interface WalletContextType {
   unlockWallet: (pin: string) => Promise<boolean>;
   lockWallet: () => void;
   disconnectDevice: () => Promise<void>;
-  deriveWallets: () => Promise<void>;
+  deriveWallets: (selectedChainIds?: string[]) => Promise<void>;
   refreshBalances: () => Promise<void>;
   refreshWalletBalance: (walletId: string) => Promise<void>;
   refreshTransactions: () => Promise<void>;
@@ -885,14 +885,21 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         
         // Save to storage
         if (storageInitialized) {
-          const walletsToSave = newWallets.map(w => ({
-            id: w.id,
-            chainId: w.chainId,
-            address: w.address,
-            balance: w.balance,
-            accountIndex: w.accountIndex,
-            label: w.label,
-          }));
+          const walletsToSave: StoredWallet[] = newWallets.map(w => {
+            const chain = targetChains.find(c => c.id === w.chainId);
+            return {
+              id: w.id,
+              chainId: w.chainId,
+              chainName: chain?.name || "",
+              chainSymbol: chain?.symbol || "",
+              address: w.address,
+              balance: w.balance,
+              path: `m/44'/${chain?.symbol === 'ETH' ? '60' : chain?.symbol === 'BTC' ? '0' : '501'}'/0'/0/${w.accountIndex}`,
+              lastUpdated: new Date().toISOString(),
+              accountIndex: w.accountIndex,
+              label: w.label,
+            };
+          });
           
           if (walletMode === "soft_wallet") {
             await clientStorage.saveSoftWalletData(walletsToSave);

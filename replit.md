@@ -52,11 +52,11 @@ Preferred communication style: Simple, everyday language.
 
 ### Soft Wallet Setup Flow
 The soft wallet creation wizard includes these steps:
-1. **Choose** - Select 12 or 24 word recovery phrase
-2. **Display** - Show generated recovery phrase to user
-3. **Confirm** - User confirms backup of recovery phrase
-4. **PIN** - Create a 4-6 digit PIN for wallet protection
-5. **Select Chains** - Choose blockchain networks (ETH, BTC, SOL pre-selected by default)
+1. **Select Chains** - Choose blockchain networks (ETH, BTC, SOL pre-selected by default)
+2. **Choose** - Select 12 or 24 word recovery phrase
+3. **Display** - Show generated recovery phrase to user
+4. **Confirm** - User confirms backup of recovery phrase
+5. **PIN** - Create a 4-6 digit PIN for wallet protection (final step)
 
 Wallets are only created for selected chains, allowing users to start with a minimal set and add more chains later via the "Add Chain" feature in the dashboard.
 
