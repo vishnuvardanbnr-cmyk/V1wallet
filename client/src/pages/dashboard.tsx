@@ -615,6 +615,26 @@ export default function Dashboard() {
     
     return nativeValue + chainTokenValue;
   }, [selectedWallet, selectedChain, prices, tokenBalances, topAssets]);
+
+  // Calculate selected chain's total USD value (native + tokens across all wallets on this chain)
+  const selectedChainUSDValue = useMemo(() => {
+    if (!selectedChain) return 0;
+    
+    // Native balance USD value for all wallets on this chain
+    const nativeValue = getChainUSDValue(selectedChain);
+    
+    // Token balances USD value for this chain
+    const chainTokenValue = Object.entries(tokenBalances).reduce((sum, [assetId, balance]) => {
+      const asset = topAssets.find(a => a.id === assetId);
+      if (!asset) return sum;
+      // Only count tokens on this chain
+      const chainSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[assetId];
+      if (chainSymbol !== selectedChain.symbol) return sum;
+      return sum + (parseFloat(balance) * (asset.currentPrice || 0));
+    }, 0);
+    
+    return nativeValue + chainTokenValue;
+  }, [selectedChain, prices, tokenBalances, topAssets, wallets]);
   
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -888,10 +908,14 @@ export default function Dashboard() {
             {/* Balance Display */}
             <div className="text-center py-4 px-4">
               <p className="text-sm text-muted-foreground mb-1">
-                {viewLevel === 'tokens' && selectedWallet ? 'Wallet Balance' : 'Total Balance'}
+                {viewLevel === 'tokens' && selectedWallet ? 'Wallet Balance' : 
+                 viewLevel === 'wallets' && selectedChain ? `${selectedChain.name} Balance` : 'Total Balance'}
               </p>
               <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
-                {formatUSD(viewLevel === 'tokens' && selectedWallet ? selectedWalletUSDValue : totalUSDValue)}
+                {formatUSD(
+                  viewLevel === 'tokens' && selectedWallet ? selectedWalletUSDValue : 
+                  viewLevel === 'wallets' && selectedChain ? selectedChainUSDValue : totalUSDValue
+                )}
               </h2>
             </div>
 
