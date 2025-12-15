@@ -1540,9 +1540,9 @@ export default function Dashboard() {
                   );
                 })}
 
-              {/* Custom Tokens for this chain */}
+              {/* Custom Tokens for this wallet */}
               {customTokens
-                .filter(t => t.chainId === selectedChain.symbol)
+                .filter(t => t.chainId === selectedChain.symbol && (!t.walletId || t.walletId === selectedWallet.id))
                 .map((token) => {
                   const balance = customTokenBalances[token.id] || "0";
                   
@@ -1573,7 +1573,7 @@ export default function Dashboard() {
 
               {/* Add Custom Token Button */}
               <Card className="hover-elevate cursor-pointer" data-testid="card-add-custom-token">
-                <Link href={`/manage-crypto?chain=${selectedChain.symbol}`}>
+                <Link href={`/manage-crypto?chain=${selectedChain.symbol}&wallet=${selectedWallet.id}`}>
                   <CardContent className="p-4">
                     <div className="flex items-center gap-4">
                       <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">

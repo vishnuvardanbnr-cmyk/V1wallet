@@ -50,10 +50,11 @@ export default function ManageCrypto() {
     removeCustomToken,
   } = useWallet();
 
-  // Get chain from URL params
+  // Get chain and wallet from URL params
   const searchString = useSearch();
   const urlParams = new URLSearchParams(searchString);
   const chainFromUrl = urlParams.get('chain');
+  const walletFromUrl = urlParams.get('wallet');
   const isChainSpecific = !!chainFromUrl;
 
   // Get available chains based on URL param
@@ -176,6 +177,7 @@ export default function ManageCrypto() {
         decimals: tokenData.decimals,
         evmChainId: chain.evmChainId,
         rpcUrl: chain.rpcUrl,
+        ...(walletFromUrl && { walletId: walletFromUrl }),
       });
 
       resetDialog();
@@ -377,7 +379,7 @@ export default function ManageCrypto() {
           <CardContent>
             {(() => {
               const tokensToShow = isChainSpecific 
-                ? customTokens.filter(t => t.chainId === chainFromUrl)
+                ? customTokens.filter(t => t.chainId === chainFromUrl && (!t.walletId || t.walletId === walletFromUrl))
                 : customTokens;
               
               if (tokensToShow.length === 0) {

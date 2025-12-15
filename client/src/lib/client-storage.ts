@@ -58,6 +58,7 @@ export interface CustomToken {
   evmChainId?: number;
   rpcUrl?: string;
   addedAt: string;
+  walletId?: string;
 }
 
 export interface CustomChain {
