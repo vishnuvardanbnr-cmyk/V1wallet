@@ -15,12 +15,28 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { hardwareWallet } from "@/lib/hardware-wallet";
 import { softWallet } from "@/lib/soft-wallet";
 import { piWallet } from "@/lib/pi-wallet";
 import { ethers } from "ethers";
+import { DEFAULT_CHAINS } from "@shared/schema";
+import { 
+  SiEthereum, SiBitcoin, SiSolana, SiPolkadot
+} from "react-icons/si";
+
+function getChainIcon(symbol: string) {
+  const iconClass = "w-5 h-5";
+  switch (symbol) {
+    case "ETH": return <SiEthereum className={iconClass} />;
+    case "BTC": return <SiBitcoin className={iconClass} />;
+    case "SOL": return <SiSolana className={iconClass} />;
+    case "DOT": return <SiPolkadot className={iconClass} />;
+    default: return <div className={`${iconClass} rounded-full bg-muted flex items-center justify-center text-xs font-medium`}>{symbol[0]}</div>;
+  }
+}
 
 export function HardwareStatus() {
   const { 
@@ -46,13 +62,14 @@ export function HardwareStatus() {
   const [headerSetupTab, setHeaderSetupTab] = useState<"hard_wallet" | "soft_wallet">("soft_wallet");
   
   // Soft wallet wizard states
-  const [softWalletStep, setSoftWalletStep] = useState<"choose" | "display" | "confirm" | "pin">("choose");
+  const [softWalletStep, setSoftWalletStep] = useState<"choose" | "display" | "confirm" | "pin" | "select-chains">("choose");
   const [softWalletWordCount, setSoftWalletWordCount] = useState<12 | 24>(24);
   const [softWalletGeneratedSeed, setSoftWalletGeneratedSeed] = useState("");
   const [softWalletSeedConfirmed, setSoftWalletSeedConfirmed] = useState(false);
   const [softWalletCopied, setSoftWalletCopied] = useState(false);
   const [softWalletMode, setSoftWalletMode] = useState<"create" | "import">("create");
   const [softWalletImportSeed, setSoftWalletImportSeed] = useState("");
+  const [softWalletSelectedChains, setSoftWalletSelectedChains] = useState<Set<string>>(new Set());
   
   // Form states for soft wallet
   const [softWalletPin, setSoftWalletPin] = useState("");
@@ -172,12 +189,11 @@ export function HardwareStatus() {
     }
   };
 
-  const handleSetupSoftWallet = async () => {
-    console.log("[handleSetupSoftWallet] Starting soft wallet setup");
+  // Validate PIN and move to chain selection
+  const handleValidatePinAndSelectChains = () => {
     setSoftWalletError("");
     
     const seedToUse = softWalletMode === "create" ? softWalletGeneratedSeed : softWalletImportSeed;
-    console.log("[handleSetupSoftWallet] Mode:", softWalletMode, "Seed length:", seedToUse?.length || 0);
     
     if (!seedToUse || seedToUse.trim().length === 0) {
       setSoftWalletError("No recovery phrase found. Please go back and generate one.");
@@ -185,7 +201,6 @@ export function HardwareStatus() {
     }
     
     const words = seedToUse.trim().toLowerCase().split(/\s+/);
-    console.log("[handleSetupSoftWallet] Word count:", words.length);
     
     if (words.length !== 12 && words.length !== 24) {
       setSoftWalletError("Recovery phrase must be 12 or 24 words.");
@@ -200,17 +215,39 @@ export function HardwareStatus() {
       return;
     }
     
+    // Move to chain selection step - pre-select popular chains
+    const popularChains = new Set<string>();
+    DEFAULT_CHAINS.forEach((chain, index) => {
+      if (['ETH', 'BTC', 'SOL'].includes(chain.symbol)) {
+        popularChains.add(`chain-${index}`);
+      }
+    });
+    setSoftWalletSelectedChains(popularChains);
+    setSoftWalletStep("select-chains");
+  };
+
+  const handleSetupSoftWallet = async () => {
+    console.log("[handleSetupSoftWallet] Starting soft wallet setup");
+    setSoftWalletError("");
+    
+    if (softWalletSelectedChains.size === 0) {
+      setSoftWalletError("Please select at least one chain.");
+      return;
+    }
+    
+    const seedToUse = softWalletMode === "create" ? softWalletGeneratedSeed : softWalletImportSeed;
+    const words = seedToUse.trim().toLowerCase().split(/\s+/);
+    
     setSoftWalletLoading(true);
     try {
       console.log("[handleSetupSoftWallet] Calling softWallet.setup()");
-      // Use softWallet.setup() to encrypt and store seed with PIN
       const success = await softWallet.setup(words.join(" "), softWalletPin);
       console.log("[handleSetupSoftWallet] softWallet.setup() result:", success);
       
       if (success) {
-        console.log("[handleSetupSoftWallet] Calling deriveWallets()");
-        // softWallet.setup() already unlocks the wallet
-        await deriveWallets();
+        console.log("[handleSetupSoftWallet] Creating wallets for selected chains:", Array.from(softWalletSelectedChains));
+        // Create wallets only for selected chains
+        await deriveWallets(Array.from(softWalletSelectedChains));
         console.log("[handleSetupSoftWallet] deriveWallets() completed");
         
         setShowHeaderSetupDialog(false);
@@ -221,6 +258,7 @@ export function HardwareStatus() {
         setSoftWalletPin("");
         setSoftWalletConfirmPin("");
         setSoftWalletSeedConfirmed(false);
+        setSoftWalletSelectedChains(new Set());
         toast({ title: "Wallet Created", description: "Your soft wallet is ready." });
       } else {
         const errorMsg = softWallet.getState().error;
@@ -388,11 +426,27 @@ export function HardwareStatus() {
       <Dialog open={showHeaderSetupDialog} onOpenChange={setShowHeaderSetupDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{walletMode === "soft_wallet" ? "Set Up Soft Wallet" : "Connect Your Wallet"}</DialogTitle>
+            <DialogTitle>
+              {walletMode === "soft_wallet" ? (
+                <>
+                  {softWalletStep === "choose" && "Set Up Soft Wallet"}
+                  {softWalletStep === "display" && "Your Recovery Phrase"}
+                  {softWalletStep === "confirm" && "Confirm Backup"}
+                  {softWalletStep === "pin" && "Create Your PIN"}
+                  {softWalletStep === "select-chains" && "Select Chains"}
+                </>
+              ) : "Connect Your Wallet"}
+            </DialogTitle>
             <DialogDescription>
-              {walletMode === "soft_wallet" 
-                ? "Generate a new recovery phrase to secure your wallet."
-                : "Choose how you want to set up your wallet."}
+              {walletMode === "soft_wallet" ? (
+                <>
+                  {softWalletStep === "choose" && "Generate a new recovery phrase to secure your wallet."}
+                  {softWalletStep === "display" && "Write down these words in order and store them safely."}
+                  {softWalletStep === "confirm" && "Confirm that you have saved your recovery phrase."}
+                  {softWalletStep === "pin" && "Set a PIN to protect your wallet."}
+                  {softWalletStep === "select-chains" && "Choose the blockchain networks for your wallet."}
+                </>
+              ) : "Choose how you want to set up your wallet."}
             </DialogDescription>
           </DialogHeader>
           
@@ -534,8 +588,100 @@ export function HardwareStatus() {
                       Back
                     </Button>
                     <Button
+                      onClick={handleValidatePinAndSelectChains}
+                      disabled={!softWalletPin || !softWalletConfirmPin}
+                      className="flex-1"
+                      data-testid="button-soft-wallet-continue"
+                    >
+                      Continue
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Soft Wallet Wizard - Step 5: Select Chains */}
+              {softWalletStep === "select-chains" && (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Select the blockchain networks you want to use. You can add more chains later.
+                  </p>
+                  <ScrollArea className="h-64">
+                    <div className="space-y-2 pr-4">
+                      {DEFAULT_CHAINS.map((chain, index) => {
+                        const chainId = `chain-${index}`;
+                        const isSelected = softWalletSelectedChains.has(chainId);
+                        return (
+                          <div
+                            key={chainId}
+                            className={`flex items-center gap-3 p-3 rounded-md border cursor-pointer transition-colors ${
+                              isSelected 
+                                ? "border-primary bg-primary/5" 
+                                : "border-border hover:border-muted-foreground/50"
+                            }`}
+                            onClick={() => {
+                              const newSet = new Set(softWalletSelectedChains);
+                              if (isSelected) {
+                                newSet.delete(chainId);
+                              } else {
+                                newSet.add(chainId);
+                              }
+                              setSoftWalletSelectedChains(newSet);
+                            }}
+                            data-testid={`chain-select-${chain.symbol}`}
+                          >
+                            <Checkbox 
+                              checked={isSelected}
+                              onCheckedChange={(checked) => {
+                                const newSet = new Set(softWalletSelectedChains);
+                                if (checked) {
+                                  newSet.add(chainId);
+                                } else {
+                                  newSet.delete(chainId);
+                                }
+                                setSoftWalletSelectedChains(newSet);
+                              }}
+                            />
+                            <div className="flex items-center gap-2 flex-1">
+                              {getChainIcon(chain.symbol)}
+                              <div>
+                                <p className="font-medium text-sm">{chain.name}</p>
+                                <p className="text-xs text-muted-foreground">{chain.symbol}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                  <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <span>{softWalletSelectedChains.size} chain{softWalletSelectedChains.size !== 1 ? 's' : ''} selected</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        if (softWalletSelectedChains.size === DEFAULT_CHAINS.length) {
+                          setSoftWalletSelectedChains(new Set());
+                        } else {
+                          setSoftWalletSelectedChains(new Set(DEFAULT_CHAINS.map((_, i) => `chain-${i}`)));
+                        }
+                      }}
+                    >
+                      {softWalletSelectedChains.size === DEFAULT_CHAINS.length ? "Deselect All" : "Select All"}
+                    </Button>
+                  </div>
+                  {softWalletError && <Alert variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertDescription>{softWalletError}</AlertDescription></Alert>}
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setSoftWalletStep("pin")}
+                      className="flex-1"
+                      data-testid="button-chain-back"
+                    >
+                      Back
+                    </Button>
+                    <Button
                       onClick={handleSetupSoftWallet}
-                      disabled={!softWalletPin || !softWalletConfirmPin || softWalletLoading}
+                      disabled={softWalletSelectedChains.size === 0 || softWalletLoading}
                       className="flex-1"
                       data-testid="button-soft-wallet-create"
                     >

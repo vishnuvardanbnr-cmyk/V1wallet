@@ -795,7 +795,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setTransactions([]);
   }, [walletMode]);
 
-  const deriveWallets = useCallback(async () => {
+  const deriveWallets = useCallback(async (selectedChainIds?: string[]) => {
     // Check unlock status based on wallet mode
     if (walletMode === "soft_wallet") {
       if (softWallet.getState().status !== "unlocked") {
@@ -811,7 +811,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Before deriving new wallets, check if we have stored wallets
-    if (storageInitialized) {
+    if (storageInitialized && !selectedChainIds) {
       const storedWallets = walletMode === "soft_wallet" 
         ? await clientStorage.getSoftWalletData()
         : await clientStorage.getHardWalletData();
@@ -841,8 +841,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // New wallet - start with empty chains, user will add them manually
-    // Just mark wallet as set up with empty wallet list
+    // New wallet - create wallets for selected chains
     setIsLoading(true);
     try {
       const currentChains = chains.length > 0 ? chains : DEFAULT_CHAINS.map((c, i) => ({
@@ -850,22 +849,81 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         id: `chain-${i}`,
       }));
       
-      // Start with empty wallets - user adds chains manually via "Add Chain"
-      const newWallets: Wallet[] = [];
-      setWallets(newWallets);
-      
-      // Mark wallet as set up (with empty chain list)
-      if (storageInitialized) {
-        if (walletMode === "soft_wallet") {
-          await clientStorage.saveSoftWalletData([]);
-          await clientStorage.setSoftWalletSetup(true);
-          setHasSoftWalletSetup(true);
-          setSoftWallets([]);
-        } else {
-          await clientStorage.saveHardWalletData([]);
-          await clientStorage.setHardWalletSetup(true);
-          setHasHardWalletSetup(true);
-          setHardWallets([]);
+      // If selectedChainIds provided, create wallets for those chains
+      if (selectedChainIds && selectedChainIds.length > 0) {
+        const mnemonic = walletMode === "soft_wallet" 
+          ? softWallet.getSeedPhrase()
+          : await hardwareWallet.getSeedPhraseFromDevice();
+        
+        if (!mnemonic) {
+          throw new Error("Cannot access seed phrase");
+        }
+        
+        // Filter chains to selected ones
+        const targetChains = currentChains.filter(c => selectedChainIds.includes(c.id));
+        const chainSymbols = targetChains.map(c => c.symbol);
+        
+        const derivedAddresses = await deriveAllAddresses(mnemonic, chainSymbols, 0);
+        
+        const newWallets: Wallet[] = [];
+        for (const derived of derivedAddresses) {
+          const chain = targetChains.find(c => c.symbol === derived.chainSymbol);
+          if (!chain || !derived.address) continue;
+          
+          newWallets.push({
+            id: `wallet-${Date.now()}-${chain.id}-0`,
+            deviceId: walletMode === "soft_wallet" ? "soft" : "hard",
+            chainId: chain.id,
+            address: derived.address,
+            balance: "0",
+            isActive: true,
+            accountIndex: 0,
+          });
+        }
+        
+        setWallets(newWallets);
+        
+        // Save to storage
+        if (storageInitialized) {
+          const walletsToSave = newWallets.map(w => ({
+            id: w.id,
+            chainId: w.chainId,
+            address: w.address,
+            balance: w.balance,
+            accountIndex: w.accountIndex,
+            label: w.label,
+          }));
+          
+          if (walletMode === "soft_wallet") {
+            await clientStorage.saveSoftWalletData(walletsToSave);
+            await clientStorage.setSoftWalletSetup(true);
+            setHasSoftWalletSetup(true);
+            setSoftWallets(newWallets);
+          } else {
+            await clientStorage.saveHardWalletData(walletsToSave);
+            await clientStorage.setHardWalletSetup(true);
+            setHasHardWalletSetup(true);
+            setHardWallets(newWallets);
+          }
+        }
+      } else {
+        // No chains selected - start with empty wallets
+        const newWallets: Wallet[] = [];
+        setWallets(newWallets);
+        
+        // Mark wallet as set up (with empty chain list)
+        if (storageInitialized) {
+          if (walletMode === "soft_wallet") {
+            await clientStorage.saveSoftWalletData([]);
+            await clientStorage.setSoftWalletSetup(true);
+            setHasSoftWalletSetup(true);
+            setSoftWallets([]);
+          } else {
+            await clientStorage.saveHardWalletData([]);
+            await clientStorage.setHardWalletSetup(true);
+            setHasHardWalletSetup(true);
+            setHardWallets([]);
+          }
         }
       }
       
