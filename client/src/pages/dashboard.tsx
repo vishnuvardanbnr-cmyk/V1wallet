@@ -585,11 +585,11 @@ export default function Dashboard() {
   const handleCreateWallet = async () => {
     try {
       if (walletCreationType === "derive") {
-        await createAdditionalWallet(newWalletLabel || undefined);
+        await createAdditionalWallet(newWalletLabel || undefined, selectedChain?.id);
         setShowCreateWalletDialog(false);
         setNewWalletLabel("");
         setWalletCreationType("derive");
-        toast({ title: "Wallet Created", description: "New wallet has been created successfully" });
+        toast({ title: "Wallet Created", description: `New ${selectedChain?.name || ''} wallet has been created successfully` });
       } else {
         if (!seedPinInput || seedPinInput.length < 4) {
           toast({ title: "Error", description: "Please enter a PIN with at least 4 characters", variant: "destructive" });

@@ -54,7 +54,7 @@ interface WalletContextType {
   refreshTopAssets: () => Promise<void>;
   enableAllAssets: () => Promise<void>;
   disableAllAssets: () => Promise<void>;
-  createAdditionalWallet: (label?: string) => Promise<void>;
+  createAdditionalWallet: (label?: string, chainId?: string) => Promise<void>;
   createWalletWithNewSeed: (label?: string, pin?: string) => Promise<{ seedPhrase: string; walletGroupId: string }>;
   generateNewSeedPhrase: () => string;
   selectedAccountIndex: number;
@@ -1350,7 +1350,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   }, [storageInitialized, loadCustomChains]);
 
-  const createAdditionalWallet = useCallback(async (label?: string) => {
+  const createAdditionalWallet = useCallback(async (label?: string, chainId?: string) => {
     // Check unlock status based on wallet mode
     if (walletMode === "soft_wallet") {
       if (softWallet.getState().status !== "unlocked") {
@@ -1384,21 +1384,36 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         id: `chain-${i}`,
       }));
 
-      // Get current wallets from storage to find next account index
+      // Get current wallets from storage to find next account index for this chain
       const currentData = walletMode === "soft_wallet"
         ? await clientStorage.getSoftWalletData()
         : await clientStorage.getHardWalletData();
 
-      const nextIndex = clientStorage.getNextAccountIndex(currentData);
+      // If chainId provided, get next index for that specific chain only
+      const chainWallets = chainId 
+        ? currentData.filter(w => w.chainId === chainId)
+        : currentData;
+      const nextIndex = chainWallets.length > 0 
+        ? Math.max(...chainWallets.map(w => w.accountIndex ?? 0)) + 1 
+        : 0;
 
-      // Derive addresses for all chains with new account index
-      const chainSymbols = currentChains.map(c => c.symbol);
+      // Determine which chains to create wallets for
+      const targetChains = chainId 
+        ? currentChains.filter(c => c.id === chainId)
+        : currentChains;
+      
+      if (targetChains.length === 0) {
+        throw new Error("Invalid chain selected");
+      }
+
+      // Derive addresses only for target chain(s)
+      const chainSymbols = targetChains.map(c => c.symbol);
       const derivedAddresses = await deriveAllAddresses(mnemonic, chainSymbols, nextIndex);
 
       // Create wallet objects with accountIndex and label
       const newWallets: Wallet[] = [];
       for (const derived of derivedAddresses) {
-        const chain = currentChains.find(c => c.symbol === derived.chainSymbol);
+        const chain = targetChains.find(c => c.symbol === derived.chainSymbol);
         if (!chain || !derived.address) continue;
 
         const walletId = `wallet-${chain.id}-${derived.address.slice(0, 8)}-${nextIndex}`;
