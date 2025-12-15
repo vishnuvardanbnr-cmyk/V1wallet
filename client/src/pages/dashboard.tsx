@@ -643,9 +643,9 @@ export default function Dashboard() {
   // Soft Wallet - Hierarchical Flow: Chains -> Wallets -> Tokens
   if (walletMode === "soft_wallet") {
     return (
-      <div className="min-h-screen bg-background">
-        {/* Header */}
-        <div className="p-4 border-b">
+      <div className="h-screen bg-background flex flex-col">
+        {/* Header - Fixed */}
+        <div className="shrink-0 p-4 border-b">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               {viewLevel !== 'chains' && (
@@ -721,8 +721,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Breadcrumb */}
-        <div className="px-4 py-2 bg-muted/30 flex items-center gap-2 text-sm">
+        {/* Breadcrumb - Fixed */}
+        <div className="shrink-0 px-4 py-2 bg-muted/30 flex items-center gap-2 text-sm">
           <button 
             onClick={() => { setViewLevel('chains'); setSelectedChain(null); setSelectedWallet(null); }}
             className={`${viewLevel === 'chains' ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
