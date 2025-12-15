@@ -7,6 +7,7 @@ import { Shield, Lock, ArrowRight, Delete, X, AlertTriangle, RotateCcw } from "l
 import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { hardwareWallet } from "@/lib/hardware-wallet";
+import { softWallet } from "@/lib/soft-wallet";
 import { piWallet } from "@/lib/pi-wallet";
 import { broadcastTransaction, getGasPrice, getNonce } from "@/lib/blockchain";
 import { clientStorage, type StoredTransaction } from "@/lib/client-storage";
@@ -95,17 +96,23 @@ export function PinModal() {
             const actualChainId = chainIdMap[chainId] || 1;
             
             const gasPrice = await getGasPrice(actualChainId);
-            const walletAddress = await hardwareWallet.getAddress(actualChainId);
+            const walletAddress = walletMode === "soft_wallet" 
+              ? await softWallet.getAddress(actualChainId)
+              : await hardwareWallet.getAddress(actualChainId);
             const nonce = walletAddress ? await getNonce(walletAddress, actualChainId) : 0;
             
-            const signedTx = await hardwareWallet.signTransaction({
+            const txRequest = {
               to: pendingTransaction.toAddress,
               value: BigInt(Math.floor(parseFloat(pendingTransaction.amount) * 1e18)),
               chainId: actualChainId,
               gasLimit: BigInt(21000),
               gasPrice: gasPrice || BigInt(20000000000),
               nonce: nonce || 0,
-            });
+            };
+            
+            const signedTx = walletMode === "soft_wallet"
+              ? await softWallet.signTransaction(txRequest)
+              : await hardwareWallet.signTransaction(txRequest);
             
             if (signedTx) {
               const result = await broadcastTransaction(signedTx, actualChainId);

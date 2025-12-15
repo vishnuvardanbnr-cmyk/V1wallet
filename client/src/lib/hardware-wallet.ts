@@ -485,7 +485,16 @@ class HardwareWalletService {
         });
       }
 
-      if (this.state.type === "simulated" && this.simulatedSeedPhrase) {
+      if (this.state.type === "simulated") {
+        if (!this.simulatedSeedPhrase) {
+          const encryptedSeed = await clientStorage.getHardWalletEncryptedSeed();
+          if (encryptedSeed && this.simulatedPinHash) {
+            this.setState({ error: "Wallet needs to be unlocked again" });
+            return null;
+          }
+          this.setState({ error: "No seed phrase available for signing" });
+          return null;
+        }
         const mnemonic = ethers.Mnemonic.fromPhrase(this.simulatedSeedPhrase);
         const hdNode = ethers.HDNodeWallet.fromMnemonic(mnemonic, "m/44'/60'/0'/0/0");
         const signedTx = await hdNode.signTransaction(unsignedTx);

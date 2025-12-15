@@ -1,6 +1,6 @@
 import { clientStorage } from "./client-storage";
 import { deriveAllAddresses, type DerivedAddress } from "./multi-chain-address";
-import { Mnemonic } from "ethers";
+import { Mnemonic, HDNodeWallet, type TransactionRequest } from "ethers";
 
 export type SoftWalletStatus = "disconnected" | "locked" | "unlocked";
 
@@ -310,6 +310,37 @@ class SoftWallet {
 
   isUnlocked(): boolean {
     return this.state.status === "unlocked";
+  }
+
+  async signTransaction(unsignedTx: TransactionRequest): Promise<string | null> {
+    if (this.state.status !== "unlocked" || !this.decryptedSeed) {
+      this.setState({ error: "Wallet must be unlocked to sign transactions" });
+      return null;
+    }
+
+    try {
+      const mnemonic = Mnemonic.fromPhrase(this.decryptedSeed);
+      const hdNode = HDNodeWallet.fromMnemonic(mnemonic, "m/44'/60'/0'/0/0");
+      const signedTx = await hdNode.signTransaction(unsignedTx);
+      return signedTx;
+    } catch (error: any) {
+      this.setState({ error: error.message || "Failed to sign transaction" });
+      return null;
+    }
+  }
+
+  async getAddress(chainId?: number): Promise<string | null> {
+    if (this.state.status !== "unlocked" || !this.decryptedSeed) {
+      return null;
+    }
+
+    try {
+      const mnemonic = Mnemonic.fromPhrase(this.decryptedSeed);
+      const hdNode = HDNodeWallet.fromMnemonic(mnemonic, "m/44'/60'/0'/0/0");
+      return hdNode.address;
+    } catch {
+      return null;
+    }
   }
 
   // Encrypt a seed phrase for a new wallet group (independent seed)
