@@ -11,6 +11,7 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
+  Check,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -352,6 +353,18 @@ export default function Dashboard() {
   const [viewLevel, setViewLevel] = useState<ViewLevel>('chains');
   const [selectedChain, setSelectedChain] = useState<Chain | null>(null);
   const [selectedWallet, setSelectedWallet] = useState<WalletType | null>(null);
+  
+  // Chain selection view state
+  const [showAllAddedChains, setShowAllAddedChains] = useState(false);
+  const [addingChainId, setAddingChainId] = useState<string | null>(null);
+  const [showAddCustomChainDialog, setShowAddCustomChainDialog] = useState(false);
+  const [customChainForm, setCustomChainForm] = useState({
+    name: '',
+    rpcUrl: '',
+    chainId: '',
+    symbol: '',
+    explorerUrl: ''
+  });
 
   useEffect(() => {
     fetchPrices().then(setPrices);
@@ -531,6 +544,12 @@ export default function Dashboard() {
     return displayChains.filter(c => chainIds.has(c.id));
   }, [displayChains, wallets]);
 
+  // Get chains that don't have wallets yet - for "Add New Chain" section
+  const chainsWithoutWallets = useMemo(() => {
+    const chainIds = new Set(wallets.map(w => w.chainId));
+    return displayChains.filter(c => !chainIds.has(c.id));
+  }, [displayChains, wallets]);
+
   // Calculate balance per chain (across all wallets for the chain)
   const getChainBalance = (chain: Chain) => {
     const walletsForChain = wallets.filter(w => w.chainId === chain.id);
@@ -654,6 +673,48 @@ export default function Dashboard() {
       setSelectedChain(null);
       setSelectedWallet(null);
       setViewLevel('chains');
+    }
+  };
+
+  // Handle adding a new chain (create wallet for that chain)
+  const handleAddChain = async (chain: Chain) => {
+    try {
+      setAddingChainId(chain.id);
+      await createAdditionalWallet(undefined, chain.id);
+      toast({ 
+        title: "Chain Added", 
+        description: `${chain.name} has been added to your wallet.` 
+      });
+      // Automatically select the new chain
+      setSelectedChain(chain);
+      setViewLevel('wallets');
+    } catch (err: any) {
+      toast({ 
+        title: "Error", 
+        description: err?.message || "Failed to add chain", 
+        variant: "destructive" 
+      });
+    } finally {
+      setAddingChainId(null);
+    }
+  };
+
+  // Handle adding a custom chain
+  const handleAddCustomChain = async () => {
+    try {
+      // For now, just show a message - actual custom chain implementation would require backend support
+      toast({ 
+        title: "Coming Soon", 
+        description: "Custom chain support will be available in a future update." 
+      });
+      setShowAddCustomChainDialog(false);
+      setCustomChainForm({ name: '', rpcUrl: '', chainId: '', symbol: '', explorerUrl: '' });
+    } catch (err: any) {
+      toast({ 
+        title: "Error", 
+        description: err?.message || "Failed to add custom chain", 
+        variant: "destructive" 
+      });
     }
   };
   
@@ -817,27 +878,180 @@ export default function Dashboard() {
           {/* Right Column: Wallet List for Selected Chain */}
           <div className="flex-1 min-h-0 overflow-y-auto p-2 sm:p-4" style={{ overscrollBehavior: 'contain' }}>
             {!selectedChain ? (
-              <div className="space-y-3">
-                <h3 className="font-semibold text-lg mb-4">Select a Chain</h3>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                  {chainsWithWallets.map((chain) => (
-                    <Card
-                      key={chain.id}
-                      className="hover-elevate cursor-pointer"
-                      onClick={() => {
-                        setSelectedChain(chain);
-                        setSelectedWallet(null);
-                        setViewLevel('wallets');
-                      }}
-                      data-testid={`card-chain-${chain.symbol}`}
-                    >
-                      <CardContent className="p-3 flex flex-col items-center gap-2">
-                        <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
-                        <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
-                        <span className="text-xs text-muted-foreground">{formatUSD(getChainUSDValue(chain))}</span>
-                      </CardContent>
-                    </Card>
-                  ))}
+              <div className="flex flex-col h-full">
+                <div className="flex-1 overflow-y-auto space-y-6 pb-20">
+                  {/* Section 1: Previously Added Chains */}
+                  {chainsWithWallets.length > 0 && (
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3">Your Chains</h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 8).map((chain) => (
+                          <Card
+                            key={chain.id}
+                            className="hover-elevate cursor-pointer relative"
+                            onClick={() => {
+                              setSelectedChain(chain);
+                              setSelectedWallet(null);
+                              setViewLevel('wallets');
+                            }}
+                            data-testid={`card-chain-${chain.symbol}`}
+                          >
+                            <CardContent className="p-3 flex flex-col items-center gap-2">
+                              <div className="relative">
+                                <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                                <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-green-500 flex items-center justify-center">
+                                  <Check className="h-2.5 w-2.5 text-white" />
+                                </div>
+                              </div>
+                              <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
+                              <span className="text-xs text-muted-foreground">{formatUSD(getChainUSDValue(chain))}</span>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                      {chainsWithWallets.length > 8 && (
+                        <Button
+                          variant="ghost"
+                          className="w-full mt-2"
+                          onClick={() => setShowAllAddedChains(!showAllAddedChains)}
+                          data-testid="button-view-all-chains"
+                        >
+                          {showAllAddedChains ? 'Show Less' : `View All (${chainsWithWallets.length})`}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Section 2: Add New Chains */}
+                  {chainsWithoutWallets.length > 0 && (
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3">Add New Chain</h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {chainsWithoutWallets.map((chain) => (
+                          <Card
+                            key={chain.id}
+                            className={`hover-elevate cursor-pointer transition-all ${addingChainId === chain.id ? 'ring-2 ring-primary scale-95' : ''}`}
+                            onClick={() => handleAddChain(chain)}
+                            data-testid={`card-add-chain-${chain.symbol}`}
+                          >
+                            <CardContent className="p-3 flex flex-col items-center gap-2">
+                              <div className="relative">
+                                <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                                {addingChainId === chain.id && (
+                                  <div className="absolute inset-0 flex items-center justify-center">
+                                    <RefreshCw className="h-5 w-5 text-primary animate-spin" />
+                                  </div>
+                                )}
+                              </div>
+                              <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
+                              <span className="text-xs text-primary font-medium">+ Add</span>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Empty state if no chains at all */}
+                  {chainsWithWallets.length === 0 && chainsWithoutWallets.length === 0 && (
+                    <div className="text-center py-12">
+                      <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
+                      <p className="text-muted-foreground">No chains available</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Sticky Add Custom Chain Button */}
+                <div className="absolute bottom-0 left-0 right-0 p-4 bg-background border-t">
+                  <Dialog open={showAddCustomChainDialog} onOpenChange={setShowAddCustomChainDialog}>
+                    <DialogTrigger asChild>
+                      <Button className="w-full" data-testid="button-add-custom-chain">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Custom Chain
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Add Custom Chain</DialogTitle>
+                        <DialogDescription>
+                          Enter the details for your custom blockchain network.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div>
+                          <Label htmlFor="custom-chain-name">Chain Name</Label>
+                          <Input
+                            id="custom-chain-name"
+                            placeholder="e.g., My Network"
+                            value={customChainForm.name}
+                            onChange={(e) => setCustomChainForm({ ...customChainForm, name: e.target.value })}
+                            className="mt-1"
+                            data-testid="input-custom-chain-name"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="custom-chain-rpc">RPC URL</Label>
+                          <Input
+                            id="custom-chain-rpc"
+                            placeholder="https://rpc.example.com"
+                            value={customChainForm.rpcUrl}
+                            onChange={(e) => setCustomChainForm({ ...customChainForm, rpcUrl: e.target.value })}
+                            className="mt-1"
+                            data-testid="input-custom-chain-rpc"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="custom-chain-id">Chain ID</Label>
+                          <Input
+                            id="custom-chain-id"
+                            placeholder="e.g., 1"
+                            type="number"
+                            value={customChainForm.chainId}
+                            onChange={(e) => setCustomChainForm({ ...customChainForm, chainId: e.target.value })}
+                            className="mt-1"
+                            data-testid="input-custom-chain-id"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="custom-chain-symbol">Currency Symbol</Label>
+                          <Input
+                            id="custom-chain-symbol"
+                            placeholder="e.g., ETH"
+                            value={customChainForm.symbol}
+                            onChange={(e) => setCustomChainForm({ ...customChainForm, symbol: e.target.value })}
+                            className="mt-1"
+                            data-testid="input-custom-chain-symbol"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="custom-chain-explorer">Block Explorer URL (optional)</Label>
+                          <Input
+                            id="custom-chain-explorer"
+                            placeholder="https://explorer.example.com"
+                            value={customChainForm.explorerUrl}
+                            onChange={(e) => setCustomChainForm({ ...customChainForm, explorerUrl: e.target.value })}
+                            className="mt-1"
+                            data-testid="input-custom-chain-explorer"
+                          />
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => {
+                          setShowAddCustomChainDialog(false);
+                          setCustomChainForm({ name: '', rpcUrl: '', chainId: '', symbol: '', explorerUrl: '' });
+                        }}>
+                          Cancel
+                        </Button>
+                        <Button 
+                          onClick={handleAddCustomChain} 
+                          disabled={!customChainForm.name || !customChainForm.rpcUrl || !customChainForm.chainId || !customChainForm.symbol}
+                          data-testid="button-save-custom-chain"
+                        >
+                          Add Chain
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </div>
             ) : viewLevel === 'wallets' ? (
