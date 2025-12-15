@@ -183,7 +183,7 @@ export default function TokenDetail() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Link href={`/transfer?type=send&chain=${chainId}${!isNativeToken && customToken ? `&token=${customToken.id}` : ''}`}>
+          <Link href={`/transfer?type=send&chain=${chainId}&token=${isNativeToken ? 'native' : customToken?.id || tokenId}`}>
             <Button className="w-full h-12 rounded-xl" data-testid="button-send-token">
               <ArrowUpRight className="h-5 w-5 mr-2" />
               Send

@@ -93,10 +93,11 @@ interface GasEstimate {
   error?: string;
 }
 
-function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets: Wallet[]; initialChainId?: string }) {
+function SendTab({ chains, wallets, initialChainId, initialTokenId }: { chains: Chain[]; wallets: Wallet[]; initialChainId?: string; initialTokenId?: string }) {
   const { setShowPinModal, setPinAction, setPendingTransaction } = useWallet();
   const [selectedChainId, setSelectedChainId] = useState<string>(initialChainId || "");
-  const [selectedTokenId, setSelectedTokenId] = useState<string>("native");
+  const [selectedTokenId, setSelectedTokenId] = useState<string>(initialTokenId || "native");
+  const isTokenLocked = !!initialTokenId;
   const [tokenOptions, setTokenOptions] = useState<TokenOption[]>([]);
   const [toAddress, setToAddress] = useState("");
   const [amount, setAmount] = useState("");
@@ -167,11 +168,14 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
       }
 
       setTokenOptions(options);
-      setSelectedTokenId("native");
+      // Only reset to native if no initialTokenId is provided
+      if (!initialTokenId) {
+        setSelectedTokenId("native");
+      }
     }
 
     loadTokenOptions();
-  }, [selectedChainId, selectedChain, selectedWallet]);
+  }, [selectedChainId, selectedChain, selectedWallet, initialTokenId]);
 
   const handleSend = () => {
     setError("");
@@ -246,9 +250,9 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="token">Coin / Token</Label>
-        <Select value={selectedTokenId} onValueChange={setSelectedTokenId}>
-          <SelectTrigger id="token" data-testid="select-send-token">
+        <Label htmlFor="token">Coin / Token {isTokenLocked && <span className="text-xs text-muted-foreground">(locked)</span>}</Label>
+        <Select value={selectedTokenId} onValueChange={setSelectedTokenId} disabled={isTokenLocked}>
+          <SelectTrigger id="token" data-testid="select-send-token" className={isTokenLocked ? "opacity-70" : ""}>
             <SelectValue placeholder="Select coin or token" />
           </SelectTrigger>
           <SelectContent>
@@ -519,6 +523,7 @@ export default function Transfer() {
   const queryParams = new URLSearchParams(searchString);
   const defaultTab = queryParams.get("type") === "receive" ? "receive" : "send";
   const chainParam = queryParams.get("chain") || undefined;
+  const tokenParam = queryParams.get("token") || undefined;
   const [activeTab, setActiveTab] = useState(defaultTab);
   
   // Update active tab when query params change
@@ -574,7 +579,7 @@ export default function Transfer() {
             </TabsList>
 
             <TabsContent value="send">
-              <SendTab key={`send-${chainParam}`} chains={chains} wallets={displayWallets} initialChainId={chainParam} />
+              <SendTab key={`send-${chainParam}-${tokenParam}`} chains={chains} wallets={displayWallets} initialChainId={chainParam} initialTokenId={tokenParam} />
             </TabsContent>
 
             <TabsContent value="receive">
