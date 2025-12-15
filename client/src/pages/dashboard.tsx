@@ -41,20 +41,14 @@ import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { ChainIcon } from "@/components/chain-icon";
 import { HardwareStatusCard, WalletModeSelector } from "@/components/hardware-status";
-import { fetchPrices, formatUSD, calculateUSDValue, type PriceData } from "@/lib/price-service";
+import { fetchPrices, formatUSD, calculateUSDValue, formatCryptoBalance, type PriceData } from "@/lib/price-service";
 import type { Chain, Wallet as WalletType } from "@shared/schema";
 import type { TopAsset } from "@/lib/price-service";
 import { Link, useLocation } from "wouter";
 import { getTokenBalanceForAsset, isTokenAsset, getCustomTokenBalance } from "@/lib/blockchain";
 import { clientStorage, type CustomToken } from "@/lib/client-storage";
 
-function formatBalance(balance: string, decimals: number = 18): string {
-  const num = parseFloat(balance);
-  if (isNaN(num)) return "0.00";
-  if (num >= 1000000) return `${(num / 1000000).toFixed(2)}M`;
-  if (num >= 1000) return `${(num / 1000).toFixed(2)}K`;
-  return num.toFixed(decimals > 8 ? 4 : 2);
-}
+const formatBalance = formatCryptoBalance;
 
 function truncateAddress(address: string): string {
   if (!address) return "";
@@ -1467,7 +1461,7 @@ export default function Dashboard() {
                             <div className="text-right">
                               <p className="font-semibold">{formatUSD(usdValue)}</p>
                               <p className="text-sm text-muted-foreground">
-                                {formatBalance(wallet.balance, 4)} {selectedChain.symbol}
+                                {formatBalance(wallet.balance)} {selectedChain.symbol}
                               </p>
                             </div>
                             <ChevronRight className="h-5 w-5 text-muted-foreground" />
@@ -1529,7 +1523,7 @@ export default function Dashboard() {
                     <div className="text-right">
                       <p className="font-semibold">{formatUSD(calculateUSDValue(selectedWallet.balance, selectedChain.symbol, prices))}</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatBalance(selectedWallet.balance, 4)} {selectedChain.symbol}
+                        {formatBalance(selectedWallet.balance)} {selectedChain.symbol}
                       </p>
                     </div>
                   </div>
@@ -1567,7 +1561,7 @@ export default function Dashboard() {
                           <div className="text-right">
                             <p className="font-semibold">{formatUSD(usdValue)}</p>
                             <p className="text-sm text-muted-foreground">
-                              {formatBalance(balance, 4)} {token.symbol.toUpperCase()}
+                              {formatBalance(balance)} {token.symbol.toUpperCase()}
                             </p>
                           </div>
                         </div>
@@ -1603,7 +1597,7 @@ export default function Dashboard() {
                           </div>
                           <div className="text-right">
                             <p className="font-semibold">
-                              {formatBalance(balance, 4)} {token.symbol}
+                              {formatBalance(balance)} {token.symbol}
                             </p>
                           </div>
                         </div>
@@ -1912,7 +1906,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-semibold text-sm">{formatBalance(balance, 4)}</p>
+                        <p className="font-semibold text-sm">{formatBalance(balance)}</p>
                         <p className="text-xs text-muted-foreground">{token.symbol}</p>
                       </div>
                     </div>

@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ChainIcon } from "@/components/chain-icon";
 import { HardwareStatusCard } from "@/components/hardware-status";
 import { clientStorage, type CustomToken } from "@/lib/client-storage";
+import { formatCryptoBalance } from "@/lib/price-service";
 import type { Chain, Wallet } from "@shared/schema";
 
 interface TokenOption {
@@ -42,11 +43,7 @@ function truncateAddress(address: string): string {
   return `${address.slice(0, 10)}...${address.slice(-8)}`;
 }
 
-function formatBalance(balance: string): string {
-  const num = parseFloat(balance);
-  if (isNaN(num)) return "0.00";
-  return num.toFixed(4);
-}
+const formatBalance = formatCryptoBalance;
 
 function getAddressPlaceholder(symbol: string | undefined): string {
   if (!symbol) return "Enter address...";

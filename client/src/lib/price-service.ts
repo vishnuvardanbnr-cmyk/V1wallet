@@ -98,6 +98,10 @@ export function formatUSD(amount: number): string {
   if (amount >= 1000) {
     return `$${(amount / 1000).toFixed(2)}K`;
   }
+  // Check if it's a round number (no decimal part)
+  if (Number.isInteger(amount) && amount >= 1) {
+    return `$${amount.toFixed(0)}`;
+  }
   if (amount >= 1) {
     return `$${amount.toFixed(2)}`;
   }
@@ -108,6 +112,62 @@ export function formatUSD(amount: number): string {
     return `$${amount.toFixed(4)}`;
   }
   return "$0.00";
+}
+
+// Format crypto balance with smart decimal handling
+// - Zero: shows "0.00"
+// - Round numbers: no decimals (e.g., 5 instead of 5.00)
+// - Small amounts: shows more decimals (up to 4-6 based on size)
+// - Normal amounts: shows 2-4 decimals based on size
+export function formatCryptoBalance(balance: string | number): string {
+  const num = typeof balance === 'string' ? parseFloat(balance) : balance;
+  
+  if (isNaN(num) || num === 0) {
+    return "0.00";
+  }
+  
+  // For very large numbers
+  if (num >= 1000000) {
+    const formatted = num / 1000000;
+    return Number.isInteger(formatted) ? `${formatted.toFixed(0)}M` : `${formatted.toFixed(2)}M`;
+  }
+  if (num >= 1000) {
+    const formatted = num / 1000;
+    return Number.isInteger(formatted) ? `${formatted.toFixed(0)}K` : `${formatted.toFixed(2)}K`;
+  }
+  
+  // Check if it's a round number (no significant decimal part)
+  if (Number.isInteger(num)) {
+    return num.toString();
+  }
+  
+  // For amounts >= 100, show 2 decimals
+  if (num >= 100) {
+    const fixed = num.toFixed(2);
+    // Remove trailing zeros but keep at least 2 decimal places for non-round numbers
+    return parseFloat(fixed).toString();
+  }
+  
+  // For amounts >= 1, show 4 decimals
+  if (num >= 1) {
+    const fixed = num.toFixed(4);
+    return parseFloat(fixed).toString();
+  }
+  
+  // For amounts >= 0.01, show 4 decimals
+  if (num >= 0.01) {
+    const fixed = num.toFixed(4);
+    return parseFloat(fixed).toString();
+  }
+  
+  // For very small amounts, show up to 6 decimals
+  if (num >= 0.000001) {
+    const fixed = num.toFixed(6);
+    return parseFloat(fixed).toString();
+  }
+  
+  // For extremely small amounts
+  return "<0.000001";
 }
 
 export function calculateUSDValue(balance: string, symbol: string, prices: PriceData): number {

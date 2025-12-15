@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { ChainIcon } from "@/components/chain-icon";
-import { fetchPrices, formatUSD, type PriceData } from "@/lib/price-service";
+import { fetchPrices, formatUSD, formatCryptoBalance, type PriceData } from "@/lib/price-service";
 import type { ParsedTransaction } from "@/lib/explorer-service";
 
 const COINGECKO_ID_BY_SYMBOL: Record<string, string> = {
@@ -30,15 +30,7 @@ const COINGECKO_ID_BY_SYMBOL: Record<string, string> = {
   'ARB': 'arbitrum',
 };
 
-function formatBalance(balance: string): string {
-  const num = parseFloat(balance);
-  if (isNaN(num)) return "0.0000";
-  if (num === 0) return "0.00";
-  if (num < 0.0001) return "<0.0001";
-  if (num < 1) return num.toFixed(4);
-  if (num < 1000) return num.toFixed(4);
-  return num.toLocaleString(undefined, { maximumFractionDigits: 2 });
-}
+const formatBalance = formatCryptoBalance;
 
 function formatDate(timestamp: string): string {
   return new Date(timestamp).toLocaleDateString(undefined, {
