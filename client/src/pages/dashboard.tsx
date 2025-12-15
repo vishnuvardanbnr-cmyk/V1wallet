@@ -1015,8 +1015,18 @@ export default function Dashboard() {
               {/* Native Token */}
               <Card data-testid={`card-token-native`}>
                 <CardContent className="p-4">
-                  <div className="flex items-center justify-center">
+                  <div className="flex items-center gap-4">
                     <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold">{selectedChain.name}</h3>
+                      <p className="text-sm text-muted-foreground">{selectedChain.symbol}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold">{formatUSD(calculateUSDValue(selectedWallet.balance, selectedChain.symbol, prices))}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatBalance(selectedWallet.balance, 4)} {selectedChain.symbol}
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
