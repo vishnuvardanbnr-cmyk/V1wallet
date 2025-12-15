@@ -334,7 +334,7 @@ function DashboardSkeleton() {
 }
 
 export default function Dashboard() {
-  const { isConnected, isUnlocked, chains, wallets, refreshBalances, refreshWalletBalance, topAssets, enabledAssetIds, isLoadingAssets, refreshTopAssets, createAdditionalWallet, createWalletWithNewSeed, walletMode, isLoading, selectedAccountIndex, setSelectedAccountIndex, availableAccounts, visibleWallets, customTokens, balanceCacheStatus } = useWallet();
+  const { isConnected, isUnlocked, chains, wallets, refreshBalances, refreshWalletBalance, topAssets, enabledAssetIds, isLoadingAssets, refreshTopAssets, createAdditionalWallet, createWalletWithNewSeed, walletMode, isLoading, selectedAccountIndex, setSelectedAccountIndex, availableAccounts, visibleWallets, customTokens, balanceCacheStatus, hasSoftWalletSetup, hasHardWalletSetup } = useWallet();
   const { toast } = useToast();
   const [prices, setPrices] = useState<PriceData>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -734,7 +734,12 @@ export default function Dashboard() {
     }
   };
   
-  if (!hasWallets) {
+  // Check if wallet is set up based on mode
+  const isWalletSetUp = walletMode === "soft_wallet" ? hasSoftWalletSetup : hasHardWalletSetup;
+  
+  // Only show setup screen if wallet is NOT set up
+  // If wallet is set up but has no chains, we still show the chain selection UI
+  if (!hasWallets && !isWalletSetUp) {
     return (
       <div className="p-4 md:p-6">
         <h1 className="mb-4 md:mb-6 text-2xl md:text-3xl font-bold">Dashboard</h1>
