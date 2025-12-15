@@ -23,19 +23,10 @@ import { softWallet } from "@/lib/soft-wallet";
 import { piWallet } from "@/lib/pi-wallet";
 import { ethers } from "ethers";
 import { DEFAULT_CHAINS } from "@shared/schema";
-import { 
-  SiEthereum, SiBitcoin, SiSolana, SiPolkadot
-} from "react-icons/si";
+import { ChainIcon } from "@/components/chain-icon";
 
 function getChainIcon(symbol: string) {
-  const iconClass = "w-5 h-5";
-  switch (symbol) {
-    case "ETH": return <SiEthereum className={iconClass} />;
-    case "BTC": return <SiBitcoin className={iconClass} />;
-    case "SOL": return <SiSolana className={iconClass} />;
-    case "DOT": return <SiPolkadot className={iconClass} />;
-    default: return <div className={`${iconClass} rounded-full bg-muted flex items-center justify-center text-xs font-medium`}>{symbol[0]}</div>;
-  }
+  return <ChainIcon symbol={symbol} size="sm" />;
 }
 
 export function HardwareStatus() {
