@@ -567,6 +567,26 @@ export default function Dashboard() {
     
     return assets;
   }, [selectedWallet, selectedChain, topAssets, enabledAssetIds]);
+
+  // Calculate selected wallet's total USD value (native + tokens)
+  const selectedWalletUSDValue = useMemo(() => {
+    if (!selectedWallet || !selectedChain) return 0;
+    
+    // Native balance USD value
+    const nativeValue = calculateUSDValue(selectedWallet.balance, selectedChain.symbol, prices);
+    
+    // Token balances USD value for this chain
+    const chainTokenValue = Object.entries(tokenBalances).reduce((sum, [assetId, balance]) => {
+      const asset = topAssets.find(a => a.id === assetId);
+      if (!asset) return sum;
+      // Only count tokens on this chain
+      const chainSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[assetId];
+      if (chainSymbol !== selectedChain.symbol) return sum;
+      return sum + (parseFloat(balance) * (asset.currentPrice || 0));
+    }, 0);
+    
+    return nativeValue + chainTokenValue;
+  }, [selectedWallet, selectedChain, prices, tokenBalances, topAssets]);
   
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -697,11 +717,13 @@ export default function Dashboard() {
             </div>
           </div>
           
-          {/* Total Balance */}
+          {/* Total Balance - shows wallet balance when viewing tokens, otherwise total */}
           <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground mb-1">Total Balance</p>
+            <p className="text-sm text-muted-foreground mb-1">
+              {viewLevel === 'tokens' && selectedWallet ? 'Wallet Balance' : 'Total Balance'}
+            </p>
             <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
-              {formatUSD(totalUSDValue)}
+              {formatUSD(viewLevel === 'tokens' && selectedWallet ? selectedWalletUSDValue : totalUSDValue)}
             </h2>
           </div>
 
