@@ -58,7 +58,7 @@ export interface CustomToken {
   evmChainId?: number;
   rpcUrl?: string;
   addedAt: string;
-  walletId?: string;
+  walletId: string; // Required - token is associated with specific wallet
 }
 
 export interface CustomChain {
@@ -510,9 +510,10 @@ class ClientStorage {
 
   async addCustomToken(token: Omit<CustomToken, 'id' | 'addedAt'>): Promise<CustomToken> {
     const tokens = await this.getCustomTokens();
+    // Include walletId in the token ID to make tokens wallet-specific
     const newToken: CustomToken = {
       ...token,
-      id: `custom-${token.chainId}-${token.contractAddress.toLowerCase()}`,
+      id: `custom-${token.walletId}-${token.chainId}-${token.contractAddress.toLowerCase()}`,
       addedAt: new Date().toISOString(),
     };
     

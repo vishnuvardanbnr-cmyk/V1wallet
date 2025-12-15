@@ -49,6 +49,7 @@ export default function ManageCrypto() {
     addCustomToken,
     removeCustomToken,
     walletMode,
+    wallets,
   } = useWallet();
 
   // Get chain and wallet from URL params
@@ -167,6 +168,29 @@ export default function ManageCrypto() {
 
     if (!tokenData) return;
 
+    // Find the wallet to add the token to
+    // If walletFromUrl is specified, use that; otherwise find a wallet on the selected chain
+    let targetWalletId = walletFromUrl;
+    if (!targetWalletId) {
+      // Find any wallet on this chain
+      const chainWallet = wallets.find(w => {
+        const walletChain = w.chainId;
+        // Match by chain symbol (e.g., ETH, BNB, etc.)
+        return walletChain && walletChain.includes(chain.id.toLowerCase());
+      });
+      if (chainWallet) {
+        targetWalletId = chainWallet.id;
+      } else if (wallets.length > 0) {
+        // Fallback to first wallet
+        targetWalletId = wallets[0].id;
+      }
+    }
+
+    if (!targetWalletId) {
+      setFetchError("No wallet available to add token to");
+      return;
+    }
+
     setIsAdding(true);
     try {
       await addCustomToken({
@@ -178,7 +202,7 @@ export default function ManageCrypto() {
         decimals: tokenData.decimals,
         evmChainId: chain.evmChainId,
         rpcUrl: chain.rpcUrl,
-        ...(walletFromUrl && { walletId: walletFromUrl }),
+        walletId: targetWalletId,
       });
 
       resetDialog();
@@ -227,7 +251,9 @@ export default function ManageCrypto() {
               <div className="flex items-center gap-2">
                 <CardTitle className="text-lg">Custom Tokens</CardTitle>
                 <Badge variant="secondary" className="text-xs">
-                  {customTokens.length} added
+                  {isChainSpecific && walletFromUrl 
+                    ? customTokens.filter(t => t.chainId === chainFromUrl && t.walletId === walletFromUrl).length 
+                    : customTokens.length} added
                 </Badge>
               </div>
               <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
@@ -379,11 +405,44 @@ export default function ManageCrypto() {
           </CardHeader>
           <CardContent>
             {(() => {
-              const tokensToShow = isChainSpecific 
-                ? customTokens.filter(t => t.chainId === chainFromUrl && (!t.walletId || t.walletId === walletFromUrl))
+              // Filter tokens to show only those for the current wallet
+              const tokensToShow = isChainSpecific && walletFromUrl
+                ? customTokens.filter(t => t.chainId === chainFromUrl && t.walletId === walletFromUrl)
                 : customTokens;
               
-              if (tokensToShow.length === 0) {
+              // Find tokens from other wallets on the same chain that could be added
+              const availableTokensFromOtherWallets = isChainSpecific && walletFromUrl
+                ? customTokens.filter(t => 
+                    t.chainId === chainFromUrl && 
+                    t.walletId !== walletFromUrl &&
+                    // Check if this token isn't already added to current wallet
+                    !customTokens.some(existing => 
+                      existing.walletId === walletFromUrl && 
+                      existing.contractAddress.toLowerCase() === t.contractAddress.toLowerCase()
+                    )
+                  )
+                  // Remove duplicates (same token might be in multiple other wallets)
+                  .filter((token, index, self) => 
+                    index === self.findIndex(t => t.contractAddress.toLowerCase() === token.contractAddress.toLowerCase())
+                  )
+                : [];
+
+              const handleAddTokenToWallet = async (token: typeof customTokens[0]) => {
+                if (!walletFromUrl) return;
+                await addCustomToken({
+                  chainId: token.chainId,
+                  chainType: token.chainType,
+                  contractAddress: token.contractAddress,
+                  name: token.name,
+                  symbol: token.symbol,
+                  decimals: token.decimals,
+                  evmChainId: token.evmChainId,
+                  rpcUrl: token.rpcUrl,
+                  walletId: walletFromUrl,
+                });
+              };
+              
+              if (tokensToShow.length === 0 && availableTokensFromOtherWallets.length === 0) {
                 return (
                   <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                     <p>No custom tokens added yet.</p>
@@ -397,38 +456,79 @@ export default function ManageCrypto() {
               }
               
               return (
-              <div className="space-y-2">
-                {tokensToShow.map((token) => {
-                  const chain = SUPPORTED_CHAINS.find(c => c.id === token.chainId);
-                  return (
-                    <div
-                      key={token.id}
-                      className="flex items-center justify-between rounded-md border p-3"
-                      data-testid={`custom-token-row-${token.id}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                          {token.symbol.slice(0, 2)}
+              <div className="space-y-4">
+                {tokensToShow.length > 0 && (
+                  <div className="space-y-2">
+                    {tokensToShow.map((token) => {
+                      const chain = SUPPORTED_CHAINS.find(c => c.id === token.chainId);
+                      return (
+                        <div
+                          key={token.id}
+                          className="flex items-center justify-between rounded-md border p-3"
+                          data-testid={`custom-token-row-${token.id}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                              {token.symbol.slice(0, 2)}
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{token.name}</span>
+                              <span className="text-sm text-muted-foreground">
+                                {token.symbol} on {chain?.name || token.chainId}
+                              </span>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoveToken(token.id)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20"
+                            data-testid={`button-remove-token-${token.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
-                        <div className="flex flex-col">
-                          <span className="font-medium">{token.name}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {token.symbol} on {chain?.name || token.chainId}
-                          </span>
+                      );
+                    })}
+                  </div>
+                )}
+                
+                {availableTokensFromOtherWallets.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground font-medium">Available from other wallets:</p>
+                    {availableTokensFromOtherWallets.map((token) => {
+                      const chain = SUPPORTED_CHAINS.find(c => c.id === token.chainId);
+                      return (
+                        <div
+                          key={`available-${token.id}`}
+                          className="flex items-center justify-between rounded-md border border-dashed p-3"
+                          data-testid={`available-token-row-${token.contractAddress}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                              {token.symbol.slice(0, 2)}
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{token.name}</span>
+                              <span className="text-sm text-muted-foreground">
+                                {token.symbol} on {chain?.name || token.chainId}
+                              </span>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleAddTokenToWallet(token)}
+                            className="text-primary"
+                            data-testid={`button-add-available-token-${token.contractAddress}`}
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
                         </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemoveToken(token.id)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20"
-                        data-testid={`button-remove-token-${token.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               );
             })()}
