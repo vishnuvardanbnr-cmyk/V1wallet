@@ -928,8 +928,18 @@ export function HardwareStatusCard() {
   const [isRecovering, setIsRecovering] = useState(false);
   const [setupTab, setSetupTab] = useState<"hard_wallet" | "soft_wallet">("soft_wallet");
   
-  // Soft wallet setup - multi-step wizard state
-  const [softWalletStep, setSoftWalletStep] = useState<"choose" | "display" | "confirm" | "pin">("choose");
+  // Soft wallet setup - multi-step wizard state (chain selection is first step)
+  const [softWalletStep, setSoftWalletStep] = useState<"select-chains" | "choose" | "display" | "confirm" | "pin">("select-chains");
+  const [softWalletSelectedChains, setSoftWalletSelectedChains] = useState<Set<string>>(() => {
+    // Pre-select ETH, BTC, SOL by default
+    const defaultSelected = new Set<string>();
+    DEFAULT_CHAINS.forEach((chain, index) => {
+      if (['ETH', 'BTC', 'SOL'].includes(chain.symbol)) {
+        defaultSelected.add(`chain-${index}`);
+      }
+    });
+    return defaultSelected;
+  });
   const [softWalletWordCount, setSoftWalletWordCount] = useState<12 | 24>(24);
   const [softWalletGeneratedSeed, setSoftWalletGeneratedSeed] = useState("");
   const [softWalletSeedConfirmed, setSoftWalletSeedConfirmed] = useState(false);
@@ -1114,14 +1124,15 @@ export function HardwareStatusCard() {
       console.log("[HardwareStatusCard] softWallet.setup() result:", success);
       
       if (success) {
-        console.log("[HardwareStatusCard] Calling deriveWallets()");
+        console.log("[HardwareStatusCard] Creating wallets for selected chains:", Array.from(softWalletSelectedChains));
         // softWallet.setup() already unlocks the wallet
-        await deriveWallets();
+        // Only create wallets for the selected chains
+        await deriveWallets(softWalletSelectedChains);
         console.log("[HardwareStatusCard] deriveWallets() completed");
         
         setShowSetupDialog(false);
         // Reset soft wallet wizard state
-        setSoftWalletStep("choose");
+        setSoftWalletStep("select-chains");
         setSoftWalletGeneratedSeed("");
         setSoftWalletImportSeed("");
         setSoftWalletNewPin("");
@@ -1404,6 +1415,71 @@ export function HardwareStatusCard() {
           {/* Soft Wallet Mode - Direct wizard flow */}
           {walletMode === "soft_wallet" && (
             <>
+              {/* Step 0: Select Chains */}
+              {softWalletStep === "select-chains" && (
+                <div className="space-y-4 mt-4">
+                  <p className="text-sm text-muted-foreground">Select which blockchain networks you want to use:</p>
+                  <ScrollArea className="h-[300px] pr-4">
+                    <div className="space-y-2">
+                      {DEFAULT_CHAINS.map((chain, index) => {
+                        const chainId = `chain-${index}`;
+                        const isSelected = softWalletSelectedChains.has(chainId);
+                        return (
+                          <div
+                            key={chainId}
+                            className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                              isSelected ? "border-primary bg-primary/5" : "border-border hover-elevate"
+                            }`}
+                            onClick={() => {
+                              const newSelected = new Set(softWalletSelectedChains);
+                              if (isSelected) {
+                                newSelected.delete(chainId);
+                              } else {
+                                newSelected.add(chainId);
+                              }
+                              setSoftWalletSelectedChains(newSelected);
+                            }}
+                            data-testid={`chain-select-${chain.symbol}`}
+                          >
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={(checked) => {
+                                const newSelected = new Set(softWalletSelectedChains);
+                                if (checked) {
+                                  newSelected.add(chainId);
+                                } else {
+                                  newSelected.delete(chainId);
+                                }
+                                setSoftWalletSelectedChains(newSelected);
+                              }}
+                            />
+                            <div className="flex items-center gap-2 flex-1">
+                              {getChainIcon(chain.symbol)}
+                              <div>
+                                <div className="font-medium">{chain.name}</div>
+                                <div className="text-xs text-muted-foreground">{chain.symbol}</div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                  <div className="flex justify-between items-center pt-2 border-t">
+                    <span className="text-sm text-muted-foreground">
+                      {softWalletSelectedChains.size} chain{softWalletSelectedChains.size !== 1 ? "s" : ""} selected
+                    </span>
+                    <Button
+                      onClick={() => setSoftWalletStep("choose")}
+                      disabled={softWalletSelectedChains.size === 0}
+                      data-testid="button-continue-to-phrase"
+                    >
+                      Continue
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Step 1: Choose word count */}
               {softWalletStep === "choose" && (
                 <div className="space-y-4 mt-4">
