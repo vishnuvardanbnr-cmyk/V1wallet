@@ -582,24 +582,34 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     unfetchedWallets.forEach(w => fetchedWalletIdsRef.current.add(w.id));
     
     (async () => {
-      const updatedWallets = await Promise.all(
-        wallets.map(async (wallet) => {
+      // Fetch balances only for the wallets that need updating
+      const balanceUpdates = new Map<string, string>();
+      
+      await Promise.all(
+        unfetchedWallets.map(async (wallet) => {
           // Only fetch balance for wallets that need it
-          if (wallet.balance !== "0") return wallet;
+          if (wallet.balance !== "0") return;
           
           const chain = chains.find(c => c.id === wallet.chainId);
-          if (!chain || chain.chainId === 0) return wallet;
+          if (!chain || chain.chainId === 0) return;
           try {
-            // Pass custom RPC URL for custom chains (non-default chains have rpcUrl set)
             const customRpcUrl = !chain.isDefault && chain.rpcUrl ? chain.rpcUrl : undefined;
             const balance = await getUniversalBalance(wallet.address, chain.chainId, chain.symbol, customRpcUrl);
-            return { ...wallet, balance };
+            balanceUpdates.set(wallet.id, balance);
           } catch {
-            return wallet;
+            // Keep existing balance on error
           }
         })
       );
-      setWallets(updatedWallets);
+      
+      // Use functional update to merge balance updates with current wallets
+      // This prevents overwriting wallets added while fetching was in progress
+      setWallets(currentWallets => 
+        currentWallets.map(w => {
+          const newBalance = balanceUpdates.get(w.id);
+          return newBalance ? { ...w, balance: newBalance } : w;
+        })
+      );
     })();
   }, [wallets, chains.length, walletMode]);
 
