@@ -741,26 +741,72 @@ export default function Dashboard() {
     setIsConfirmingChains(true);
     
     try {
-      // Add all selected chains in parallel
-      const chainPromises = Array.from(selectedChainIds).map(chainId => 
-        createAdditionalWallet(undefined, chainId)
+      const chainIdsArray = Array.from(selectedChainIds);
+      
+      // Add all selected chains in parallel, tracking results per chain
+      const results = await Promise.allSettled(
+        chainIdsArray.map(chainId => createAdditionalWallet(undefined, chainId))
       );
       
-      await Promise.all(chainPromises);
+      // Separate successful and failed chains
+      const successfulChainIds: string[] = [];
+      const failedChainIds: string[] = [];
       
-      // Success haptic feedback
-      if (navigator.vibrate) {
-        navigator.vibrate([50, 30, 50]);
-      }
-      
-      const count = selectedChainIds.size;
-      toast({ 
-        title: "Chains Added", 
-        description: `${count} chain${count > 1 ? 's have' : ' has'} been added to your wallet.` 
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          successfulChainIds.push(chainIdsArray[index]);
+        } else {
+          failedChainIds.push(chainIdsArray[index]);
+        }
       });
       
-      // Clear selection
-      setSelectedChainIds(new Set());
+      // Wait for wallet state to refresh before re-enabling selection
+      await refreshBalances();
+      
+      // Clear only successfully added chains from selection
+      if (successfulChainIds.length > 0) {
+        setSelectedChainIds(prev => {
+          const newSet = new Set(prev);
+          successfulChainIds.forEach(id => newSet.delete(id));
+          return newSet;
+        });
+        
+        // Success haptic feedback
+        if (navigator.vibrate) {
+          navigator.vibrate([50, 30, 50]);
+        }
+        
+        toast({ 
+          title: "Chains Added", 
+          description: `${successfulChainIds.length} chain${successfulChainIds.length > 1 ? 's have' : ' has'} been added to your wallet.` 
+        });
+        
+        // Navigate to first successfully added chain
+        const firstAddedChain = displayChains.find(c => c.id === successfulChainIds[0]);
+        if (firstAddedChain) {
+          setSelectedChain(firstAddedChain);
+          setViewLevel('wallets');
+        }
+      }
+      
+      // Show error for failed chains
+      if (failedChainIds.length > 0) {
+        const failedNames = failedChainIds
+          .map(id => displayChains.find(c => c.id === id)?.name)
+          .filter(Boolean)
+          .join(', ');
+        
+        // Error haptic feedback
+        if (navigator.vibrate) {
+          navigator.vibrate([100, 50, 100]);
+        }
+        
+        toast({ 
+          title: "Some Chains Failed", 
+          description: `Failed to add: ${failedNames}. They remain selected for retry.`, 
+          variant: "destructive" 
+        });
+      }
     } catch (err: any) {
       // Error haptic feedback
       if (navigator.vibrate) {
