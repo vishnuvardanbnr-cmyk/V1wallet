@@ -671,7 +671,7 @@ export default function Dashboard() {
     return (
       <div className="h-screen bg-background flex flex-col">
         {/* Header - Fixed */}
-        <div className="shrink-0 p-4 border-b">
+        <div className="shrink-0 p-3 sm:p-4 border-b">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               {viewLevel !== 'chains' && (
@@ -684,13 +684,13 @@ export default function Dashboard() {
                   <ChevronLeft className="h-5 w-5" />
                 </Button>
               )}
-              <span className="font-semibold">
+              <span className="font-semibold text-sm sm:text-base">
                 {viewLevel === 'chains' && 'Select Chain'}
                 {viewLevel === 'wallets' && selectedChain?.name}
                 {viewLevel === 'tokens' && `${selectedChain?.symbol} Wallet`}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <Button
                 size="icon"
                 variant="ghost"
@@ -705,26 +705,26 @@ export default function Dashboard() {
           </div>
           
           {/* Total Balance - shows wallet balance when viewing tokens, otherwise total */}
-          <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground mb-1">
+          <div className="text-center py-2 sm:py-4">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-0.5">
               {viewLevel === 'tokens' && selectedWallet ? 'Wallet Balance' : 'Total Balance'}
             </p>
-            <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
+            <h2 className="text-2xl sm:text-3xl font-bold" data-testid="text-portfolio-value">
               {formatUSD(viewLevel === 'tokens' && selectedWallet ? selectedWalletUSDValue : totalUSDValue)}
             </h2>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3">
             <Link href="/transfer?type=send" className="flex-1">
-              <Button variant="default" className="w-full">
-                <ArrowUpRight className="h-4 w-4 mr-2" />
+              <Button variant="default" size="sm" className="w-full">
+                <ArrowUpRight className="h-4 w-4 mr-1.5" />
                 Send
               </Button>
             </Link>
             <Link href="/transfer?type=receive" className="flex-1">
-              <Button variant="default" className="w-full">
-                <ArrowDownLeft className="h-4 w-4 mr-2" />
+              <Button variant="default" size="sm" className="w-full">
+                <ArrowDownLeft className="h-4 w-4 mr-1.5" />
                 Receive
               </Button>
             </Link>
@@ -732,7 +732,7 @@ export default function Dashboard() {
         </div>
 
         {/* Breadcrumb - Fixed */}
-        <div className="shrink-0 px-4 py-2 bg-muted/30 flex items-center gap-2 text-sm">
+        <div className="shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 bg-muted/30 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
           <button 
             onClick={() => { setViewLevel('chains'); setSelectedChain(null); setSelectedWallet(null); }}
             className={`${viewLevel === 'chains' ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
@@ -983,17 +983,17 @@ export default function Dashboard() {
                 )}
               </div>
             ) : viewLevel === 'tokens' && selectedWallet ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-4">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="flex items-center justify-between mb-2 sm:mb-4">
                 <div>
-                  <h3 className="font-semibold text-lg">
+                  <h3 className="font-semibold text-base sm:text-lg">
                     {selectedWallet.label || 'Wallet'} Holdings
                   </h3>
-                  <p className="text-sm text-muted-foreground font-mono">
+                  <p className="text-xs sm:text-sm text-muted-foreground font-mono">
                     {truncateAddress(selectedWallet.address)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
                   <Button
                     size="icon"
                     variant="ghost"
@@ -1020,8 +1020,8 @@ export default function Dashboard() {
 
               {/* Native Token */}
               <Card data-testid={`card-token-native`}>
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-4">
+                <CardContent className="p-3 sm:p-4">
+                  <div className="flex items-center gap-3 sm:gap-4">
                     <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">{selectedChain.name}</h3>
@@ -1047,27 +1047,27 @@ export default function Dashboard() {
 
                   return (
                     <Card key={token.id} data-testid={`card-token-${token.id}`}>
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-4">
+                      <CardContent className="p-3 sm:p-4">
+                        <div className="flex items-center gap-3 sm:gap-4">
                           {(token.image || CRYPTO_ICONS[token.id]) ? (
                             <img
                               src={token.image || CRYPTO_ICONS[token.id] || ''}
                               alt={token.name}
-                              className="h-12 w-12 rounded-full bg-muted"
+                              className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-muted"
                               onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                             />
                           ) : (
-                            <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-sm font-semibold">
+                            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-muted flex items-center justify-center text-xs sm:text-sm font-semibold">
                               {token.symbol.slice(0, 2).toUpperCase()}
                             </div>
                           )}
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-semibold">{token.name}</h3>
-                            <p className="text-sm text-muted-foreground">{token.symbol.toUpperCase()}</p>
+                            <h3 className="font-semibold text-sm sm:text-base">{token.name}</h3>
+                            <p className="text-xs sm:text-sm text-muted-foreground">{token.symbol.toUpperCase()}</p>
                           </div>
                           <div className="text-right">
-                            <p className="font-semibold">{formatUSD(usdValue)}</p>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="font-semibold text-sm sm:text-base">{formatUSD(usdValue)}</p>
+                            <p className="text-xs sm:text-sm text-muted-foreground">
                               {formatBalance(balance, 4)} {token.symbol.toUpperCase()}
                             </p>
                           </div>
@@ -1085,20 +1085,20 @@ export default function Dashboard() {
                   
                   return (
                     <Card key={token.id} data-testid={`card-custom-token-${token.id}`}>
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-4">
-                          <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-sm font-semibold">
+                      <CardContent className="p-3 sm:p-4">
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-muted flex items-center justify-center text-xs sm:text-sm font-semibold">
                             {token.symbol.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-semibold">{token.name}</h3>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="font-semibold text-sm sm:text-base">{token.name}</h3>
                               <Badge variant="outline" className="text-xs">Custom</Badge>
                             </div>
-                            <p className="text-sm text-muted-foreground">{token.symbol}</p>
+                            <p className="text-xs sm:text-sm text-muted-foreground">{token.symbol}</p>
                           </div>
                           <div className="text-right">
-                            <p className="font-semibold">
+                            <p className="font-semibold text-sm sm:text-base">
                               {formatBalance(balance, 4)} {token.symbol}
                             </p>
                           </div>
