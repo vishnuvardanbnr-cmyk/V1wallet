@@ -48,6 +48,7 @@ export default function ManageCrypto() {
     customTokens,
     addCustomToken,
     removeCustomToken,
+    walletMode,
   } = useWallet();
 
   // Get chain and wallet from URL params
@@ -434,7 +435,7 @@ export default function ManageCrypto() {
           </CardContent>
         </Card>
 
-        {!isChainSpecific && (
+        {!isChainSpecific && walletMode === "hard_wallet" && (
         <Card>
           <CardHeader className="pb-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
