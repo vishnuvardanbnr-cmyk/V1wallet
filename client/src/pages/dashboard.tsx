@@ -755,7 +755,7 @@ export default function Dashboard() {
         {/* Main Content - Side by Side Layout */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* Left Column: Chain List (always visible) */}
-          <div className="w-20 border-r flex flex-col min-h-0">
+          <div className="w-20 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto py-2" style={{ overscrollBehavior: 'contain' }}>
               {chainsWithWallets.map((chain) => (
                 <div
