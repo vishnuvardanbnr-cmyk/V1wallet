@@ -358,6 +358,10 @@ export default function Dashboard() {
   const [showAllAddedChains, setShowAllAddedChains] = useState(false);
   const [addingChainId, setAddingChainId] = useState<string | null>(null);
   const [showAddCustomChainDialog, setShowAddCustomChainDialog] = useState(false);
+  
+  // Multi-select chain state
+  const [selectedChainIds, setSelectedChainIds] = useState<Set<string>>(new Set());
+  const [isConfirmingChains, setIsConfirmingChains] = useState(false);
   const [customChainForm, setCustomChainForm] = useState({
     name: '',
     rpcUrl: '',
@@ -715,6 +719,64 @@ export default function Dashboard() {
     }
   };
 
+  // Toggle chain selection for multi-select
+  const handleToggleChainSelection = (chainId: string) => {
+    if (isConfirmingChains) return;
+    
+    setSelectedChainIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(chainId)) {
+        newSet.delete(chainId);
+      } else {
+        newSet.add(chainId);
+      }
+      return newSet;
+    });
+  };
+
+  // Confirm and add all selected chains
+  const handleConfirmSelectedChains = async () => {
+    if (selectedChainIds.size === 0) return;
+    
+    setIsConfirmingChains(true);
+    
+    try {
+      // Add all selected chains in parallel
+      const chainPromises = Array.from(selectedChainIds).map(chainId => 
+        createAdditionalWallet(undefined, chainId)
+      );
+      
+      await Promise.all(chainPromises);
+      
+      // Success haptic feedback
+      if (navigator.vibrate) {
+        navigator.vibrate([50, 30, 50]);
+      }
+      
+      const count = selectedChainIds.size;
+      toast({ 
+        title: "Chains Added", 
+        description: `${count} chain${count > 1 ? 's have' : ' has'} been added to your wallet.` 
+      });
+      
+      // Clear selection
+      setSelectedChainIds(new Set());
+    } catch (err: any) {
+      // Error haptic feedback
+      if (navigator.vibrate) {
+        navigator.vibrate([100, 50, 100]);
+      }
+      
+      toast({ 
+        title: "Error", 
+        description: err?.message || "Failed to add chains", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsConfirmingChains(false);
+    }
+  };
+
   // Handle adding a custom chain
   const handleAddCustomChain = async () => {
     try {
@@ -971,40 +1033,59 @@ export default function Dashboard() {
                     </div>
                   )}
 
-                  {/* Section 2: Add New Chains */}
+                  {/* Section 2: Add New Chains - Multi-select */}
                   {!isLoading && chainsWithoutWallets.length > 0 && (
                     <div>
-                      <h3 className="font-semibold text-lg mb-3" data-testid="text-add-new-chain">Add New Chain</h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {chainsWithoutWallets.map((chain, index) => (
-                          <Card
-                            key={chain.id}
-                            className={`hover-elevate cursor-pointer transition-all duration-300 ${addingChainId === chain.id ? 'ring-2 ring-primary scale-95 opacity-80' : ''}`}
-                            style={{ animationDelay: `${index * 30}ms` }}
-                            onClick={() => handleAddChain(chain)}
-                            data-testid={`card-add-chain-${chain.symbol}`}
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-semibold text-lg" data-testid="text-add-new-chain">Select Chains to Add</h3>
+                        {selectedChainIds.size > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedChainIds(new Set())}
+                            disabled={isConfirmingChains}
+                            data-testid="button-clear-selection"
                           >
-                            <CardContent className="p-3 flex flex-col items-center gap-2">
-                              <div className="relative">
-                                <ChainIcon 
-                                  symbol={chain.symbol} 
-                                  iconColor={chain.iconColor} 
-                                  size="lg" 
-                                  className={addingChainId === chain.id ? 'opacity-30' : ''}
-                                />
-                                {addingChainId === chain.id && (
-                                  <div className="absolute inset-0 flex items-center justify-center">
-                                    <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                  </div>
-                                )}
-                              </div>
-                              <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
-                              <span className="text-xs text-primary font-medium">
-                                {addingChainId === chain.id ? 'Adding...' : '+ Add'}
-                              </span>
-                            </CardContent>
-                          </Card>
-                        ))}
+                            Clear ({selectedChainIds.size})
+                          </Button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {chainsWithoutWallets.map((chain, index) => {
+                          const isSelected = selectedChainIds.has(chain.id);
+                          return (
+                            <Card
+                              key={chain.id}
+                              className={`hover-elevate cursor-pointer transition-all duration-300 ${
+                                isSelected 
+                                  ? 'ring-2 ring-primary bg-primary/5' 
+                                  : ''
+                              } ${isConfirmingChains ? 'opacity-60 pointer-events-none' : ''}`}
+                              style={{ animationDelay: `${index * 30}ms` }}
+                              onClick={() => handleToggleChainSelection(chain.id)}
+                              data-testid={`card-add-chain-${chain.symbol}`}
+                            >
+                              <CardContent className="p-3 flex flex-col items-center gap-2">
+                                <div className="relative">
+                                  <ChainIcon 
+                                    symbol={chain.symbol} 
+                                    iconColor={chain.iconColor} 
+                                    size="lg" 
+                                  />
+                                  {isSelected && (
+                                    <div className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary flex items-center justify-center shadow-sm">
+                                      <Check className="h-3 w-3 text-primary-foreground" />
+                                    </div>
+                                  )}
+                                </div>
+                                <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
+                                <span className={`text-xs font-medium ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>
+                                  {isSelected ? 'Selected' : 'Tap to select'}
+                                </span>
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1018,11 +1099,38 @@ export default function Dashboard() {
                   )}
                 </div>
 
-                {/* Sticky Add Custom Chain Button */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-background border-t">
+                {/* Sticky Footer - Confirm Button or Add Custom Chain */}
+                <div className="absolute bottom-0 left-0 right-0 p-4 bg-background border-t space-y-2">
+                  {/* Confirm Selection Button - shows when chains are selected */}
+                  {selectedChainIds.size > 0 && (
+                    <Button 
+                      className="w-full" 
+                      onClick={handleConfirmSelectedChains}
+                      disabled={isConfirmingChains}
+                      data-testid="button-confirm-chains"
+                    >
+                      {isConfirmingChains ? (
+                        <>
+                          <div className="h-4 w-4 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                          Adding {selectedChainIds.size} Chain{selectedChainIds.size > 1 ? 's' : ''}...
+                        </>
+                      ) : (
+                        <>
+                          <Check className="h-4 w-4 mr-2" />
+                          Confirm Selection ({selectedChainIds.size})
+                        </>
+                      )}
+                    </Button>
+                  )}
+                  
+                  {/* Add Custom Chain Button */}
                   <Dialog open={showAddCustomChainDialog} onOpenChange={setShowAddCustomChainDialog}>
                     <DialogTrigger asChild>
-                      <Button className="w-full" data-testid="button-add-custom-chain">
+                      <Button 
+                        className="w-full" 
+                        variant={selectedChainIds.size > 0 ? "outline" : "default"}
+                        data-testid="button-add-custom-chain"
+                      >
                         <Plus className="h-4 w-4 mr-2" />
                         Add Custom Chain
                       </Button>
