@@ -679,29 +679,11 @@ export default function Dashboard() {
                   <ChevronLeft className="h-5 w-5" />
                 </Button>
               )}
-              {availableAccounts.length > 1 ? (
-                <Select
-                  value={selectedAccountIndex.toString()}
-                  onValueChange={(val) => setSelectedAccountIndex(parseInt(val, 10))}
-                >
-                  <SelectTrigger className="w-32 text-sm" data-testid="select-account">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableAccounts.map(acc => (
-                      <SelectItem key={acc.index} value={acc.index.toString()} data-testid={`select-account-option-${acc.index}`}>
-                        {acc.label || `Account ${acc.index + 1}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <span className="font-semibold">
-                  {viewLevel === 'chains' && 'Select Chain'}
-                  {viewLevel === 'wallets' && selectedChain?.name}
-                  {viewLevel === 'tokens' && `${selectedChain?.symbol} Wallet`}
-                </span>
-              )}
+              <span className="font-semibold">
+                {viewLevel === 'chains' && 'Select Chain'}
+                {viewLevel === 'wallets' && selectedChain?.name}
+                {viewLevel === 'tokens' && `${selectedChain?.symbol} Wallet`}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -1180,23 +1162,6 @@ export default function Dashboard() {
       <div className="mb-4 md:mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
         <div className="flex items-center gap-2">
-          {availableAccounts.length > 1 && (
-            <Select
-              value={selectedAccountIndex.toString()}
-              onValueChange={(val) => setSelectedAccountIndex(parseInt(val, 10))}
-            >
-              <SelectTrigger className="w-40" data-testid="select-account">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {availableAccounts.map(acc => (
-                  <SelectItem key={acc.index} value={acc.index.toString()} data-testid={`select-account-option-${acc.index}`}>
-                    {acc.label || `Account ${acc.index + 1}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
           <WalletModeSelector />
         </div>
       </div>
