@@ -752,187 +752,175 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Main Content */}
-        <div className="p-4">
-          {/* LEVEL 1: Chain Selection */}
-          {viewLevel === 'chains' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-lg">Select a Chain</h3>
-                <Dialog open={showCreateWalletDialog} onOpenChange={setShowCreateWalletDialog}>
-                  <DialogTrigger asChild>
-                    <Button size="sm" variant="outline" data-testid="button-create-wallet">
-                      <Plus className="h-4 w-4 mr-1" />
-                      New Wallet
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Create New Wallet</DialogTitle>
-                      <DialogDescription>
-                        Create an additional wallet for your portfolio.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4 space-y-4">
-                      <div>
-                        <Label htmlFor="wallet-label">Wallet Label (optional)</Label>
-                        <Input
-                          id="wallet-label"
-                          placeholder="e.g., Savings, Trading, DeFi"
-                          value={newWalletLabel}
-                          onChange={(e) => setNewWalletLabel(e.target.value)}
-                          className="mt-2"
-                          data-testid="input-wallet-label"
-                        />
-                      </div>
-                      <div className="space-y-3">
-                        <Label>Wallet Type</Label>
-                        <RadioGroup 
-                          value={walletCreationType} 
-                          onValueChange={(val) => setWalletCreationType(val as "derive" | "new-seed")}
-                          className="space-y-2"
-                        >
-                          <div className="flex items-start gap-3 p-3 rounded-md border">
-                            <RadioGroupItem value="derive" id="derive" className="mt-0.5" data-testid="radio-derive" />
-                            <div className="flex-1">
-                              <Label htmlFor="derive" className="font-medium cursor-pointer">Derive from existing seed</Label>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                Uses your main seed phrase with a new account index.
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-start gap-3 p-3 rounded-md border">
-                            <RadioGroupItem value="new-seed" id="new-seed" className="mt-0.5" data-testid="radio-new-seed" />
-                            <div className="flex-1">
-                              <Label htmlFor="new-seed" className="font-medium cursor-pointer">Generate new seed phrase</Label>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                Creates a completely independent wallet with its own seed phrase.
-                              </p>
-                            </div>
-                          </div>
-                        </RadioGroup>
-                        {walletCreationType === "new-seed" && (
-                          <div className="pt-2">
-                            <Label htmlFor="seed-pin">PIN for new seed (min 4 characters)</Label>
-                            <Input
-                              id="seed-pin"
-                              type="password"
-                              placeholder="Enter PIN to encrypt new seed"
-                              value={seedPinInput}
-                              onChange={(e) => setSeedPinInput(e.target.value)}
-                              className="mt-2"
-                              data-testid="input-seed-pin"
-                            />
-                          </div>
-                        )}
-                      </div>
+        {/* Main Content - Side by Side Layout */}
+        <div className="flex flex-1 min-h-0">
+          {/* Left Column: Chain List (always visible) */}
+          <div className="w-20 border-r flex flex-col">
+            <div className="p-2 border-b">
+              <Dialog open={showCreateWalletDialog} onOpenChange={setShowCreateWalletDialog}>
+                <DialogTrigger asChild>
+                  <Button size="icon" variant="ghost" className="w-full" data-testid="button-create-wallet">
+                    <Plus className="h-5 w-5" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Wallet</DialogTitle>
+                    <DialogDescription>
+                      Create an additional wallet for your portfolio.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="py-4 space-y-4">
+                    <div>
+                      <Label htmlFor="wallet-label">Wallet Label (optional)</Label>
+                      <Input
+                        id="wallet-label"
+                        placeholder="e.g., Savings, Trading, DeFi"
+                        value={newWalletLabel}
+                        onChange={(e) => setNewWalletLabel(e.target.value)}
+                        className="mt-2"
+                        data-testid="input-wallet-label"
+                      />
                     </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => {
-                        setShowCreateWalletDialog(false);
-                        setWalletCreationType("derive");
-                        setSeedPinInput("");
-                      }}>
-                        Cancel
-                      </Button>
-                      <Button onClick={handleCreateWallet} disabled={isLoading} data-testid="button-confirm-create-wallet">
-                        {isLoading ? "Creating..." : "Create Wallet"}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-
-              {chainsWithWallets.length === 0 ? (
-                <Card>
-                  <CardContent className="py-12 text-center">
-                    <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-                    <p className="text-muted-foreground">No chains available</p>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-3">
-                  {chainsWithWallets.map((chain) => (
-                    <Card 
-                      key={chain.id}
-                      className="hover-elevate cursor-pointer"
-                      onClick={() => handleSelectChain(chain)}
-                      data-testid={`card-chain-${chain.symbol}`}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-start">
-                          <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                    <div className="space-y-3">
+                      <Label>Wallet Type</Label>
+                      <RadioGroup 
+                        value={walletCreationType} 
+                        onValueChange={(val) => setWalletCreationType(val as "derive" | "new-seed")}
+                        className="space-y-2"
+                      >
+                        <div className="flex items-start gap-3 p-3 rounded-md border">
+                          <RadioGroupItem value="derive" id="derive" className="mt-0.5" data-testid="radio-derive" />
+                          <div className="flex-1">
+                            <Label htmlFor="derive" className="font-medium cursor-pointer">Derive from existing seed</Label>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              Uses your main seed phrase with a new account index.
+                            </p>
+                          </div>
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        <div className="flex items-start gap-3 p-3 rounded-md border">
+                          <RadioGroupItem value="new-seed" id="new-seed" className="mt-0.5" data-testid="radio-new-seed" />
+                          <div className="flex-1">
+                            <Label htmlFor="new-seed" className="font-medium cursor-pointer">Generate new seed phrase</Label>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              Creates a completely independent wallet with its own seed phrase.
+                            </p>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                      {walletCreationType === "new-seed" && (
+                        <div className="pt-2">
+                          <Label htmlFor="seed-pin">PIN for new seed (min 4 characters)</Label>
+                          <Input
+                            id="seed-pin"
+                            type="password"
+                            placeholder="Enter PIN to encrypt new seed"
+                            value={seedPinInput}
+                            onChange={(e) => setSeedPinInput(e.target.value)}
+                            className="mt-2"
+                            data-testid="input-seed-pin"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => {
+                      setShowCreateWalletDialog(false);
+                      setWalletCreationType("derive");
+                      setSeedPinInput("");
+                    }}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleCreateWallet} disabled={isLoading} data-testid="button-confirm-create-wallet">
+                      {isLoading ? "Creating..." : "Create Wallet"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+            <div className="flex-1 overflow-y-auto py-2">
+              {chainsWithWallets.map((chain) => (
+                <div
+                  key={chain.id}
+                  className={`p-3 cursor-pointer flex justify-center hover-elevate ${selectedChain?.id === chain.id ? 'bg-muted' : ''}`}
+                  onClick={() => {
+                    setSelectedChain(chain);
+                    setSelectedWallet(null);
+                    setViewLevel('wallets');
+                  }}
+                  data-testid={`chain-icon-${chain.symbol}`}
+                >
+                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
                 </div>
-              )}
+              ))}
             </div>
-          )}
+          </div>
 
-          {/* LEVEL 2: Wallet Selection for Chain */}
-          {viewLevel === 'wallets' && selectedChain && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-lg">
-                  {selectedChain.name} Wallets
-                </h3>
-                <Button variant="ghost" size="sm" asChild>
-                  <Link href="/manage-crypto">
-                    <Settings className="h-4 w-4" />
-                  </Link>
-                </Button>
+          {/* Right Column: Wallet List for Selected Chain */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {!selectedChain ? (
+              <div className="h-full flex flex-col items-center justify-center text-center">
+                <Wallet className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                <p className="text-muted-foreground">Select a chain to view wallets</p>
               </div>
+            ) : viewLevel === 'wallets' ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-lg">
+                    {selectedChain.name} Wallets
+                  </h3>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href="/manage-crypto">
+                      <Settings className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
 
-              {walletsForSelectedChain.length === 0 ? (
-                <Card>
-                  <CardContent className="py-12 text-center">
-                    <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-                    <p className="text-muted-foreground">No wallets for {selectedChain.name}</p>
-                  </CardContent>
-                </Card>
-              ) : (
-                walletsForSelectedChain.map((wallet, index) => {
-                  const balance = parseFloat(wallet.balance);
-                  const usdValue = calculateUSDValue(wallet.balance, selectedChain.symbol, prices);
+                {walletsForSelectedChain.length === 0 ? (
+                  <Card>
+                    <CardContent className="py-12 text-center">
+                      <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
+                      <p className="text-muted-foreground">No wallets for {selectedChain.name}</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  walletsForSelectedChain.map((wallet, index) => {
+                    const usdValue = calculateUSDValue(wallet.balance, selectedChain.symbol, prices);
 
-                  return (
-                    <Card 
-                      key={wallet.id}
-                      className="hover-elevate cursor-pointer"
-                      onClick={() => handleSelectWallet(wallet)}
-                      data-testid={`card-wallet-${wallet.id}`}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-4">
-                          <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
-                          <div className="flex-1 min-w-0">
-                            <h3 className="font-semibold">
-                              {wallet.label || `Wallet ${index + 1}`}
-                            </h3>
-                            <p className="text-sm text-muted-foreground font-mono">
-                              {truncateAddress(wallet.address)}
-                            </p>
+                    return (
+                      <Card 
+                        key={wallet.id}
+                        className="hover-elevate cursor-pointer"
+                        onClick={() => handleSelectWallet(wallet)}
+                        data-testid={`card-wallet-${wallet.id}`}
+                      >
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-4">
+                            <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-semibold">
+                                {wallet.label || `Wallet ${index + 1}`}
+                              </h3>
+                              <p className="text-sm text-muted-foreground font-mono">
+                                {truncateAddress(wallet.address)}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-semibold">{formatUSD(usdValue)}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {formatBalance(wallet.balance, 4)} {selectedChain.symbol}
+                              </p>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-muted-foreground" />
                           </div>
-                          <div className="text-right">
-                            <p className="font-semibold">{formatUSD(usdValue)}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {formatBalance(wallet.balance, 4)} {selectedChain.symbol}
-                            </p>
-                          </div>
-                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })
-              )}
-            </div>
-          )}
-
-          {/* LEVEL 3: Token Holdings for Wallet */}
-          {viewLevel === 'tokens' && selectedChain && selectedWallet && (
+                        </CardContent>
+                      </Card>
+                    );
+                  })
+                )}
+              </div>
+            ) : viewLevel === 'tokens' && selectedWallet ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between mb-4">
                 <div>
@@ -1060,7 +1048,8 @@ export default function Dashboard() {
                 </Card>
               )}
             </div>
-          )}
+            ) : null}
+          </div>
         </div>
 
         {/* Seed Reveal Dialog */}
