@@ -191,7 +191,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         if (softWalletData.length > 0 && hardWalletData.length > 0) {
           const softAddresses = new Set(softWalletData.map(w => w.address.toLowerCase()));
           const hardAddresses = new Set(hardWalletData.map(w => w.address.toLowerCase()));
-          const overlap = [...softAddresses].some(addr => hardAddresses.has(addr));
+          const overlap = Array.from(softAddresses).some(addr => hardAddresses.has(addr));
           
           if (overlap) {
             console.log("[WalletContext] Detected cross-contamination - clearing soft wallet data");
@@ -451,7 +451,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           const storedEnabled = await clientStorage.getEnabledAssets();
           // Reconcile: keep only IDs that exist in the new assets
           const synced = new Set<string>();
-          for (const id of storedEnabled) {
+          for (const id of Array.from(storedEnabled)) {
             if (newAssetIds.has(id)) {
               synced.add(id);
             }
@@ -881,6 +881,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           });
         }
         
+        // Set both states together to ensure consistency
+        if (walletMode === "soft_wallet") {
+          setSoftWallets(newWallets);
+        } else {
+          setHardWallets(newWallets);
+        }
         setWallets(newWallets);
         
         // Save to storage
@@ -905,12 +911,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             await clientStorage.saveSoftWalletData(walletsToSave);
             await clientStorage.setSoftWalletSetup(true);
             setHasSoftWalletSetup(true);
-            setSoftWallets(newWallets);
           } else {
             await clientStorage.saveHardWalletData(walletsToSave);
             await clientStorage.setHardWalletSetup(true);
             setHasHardWalletSetup(true);
-            setHardWallets(newWallets);
           }
         }
       } else {
@@ -1207,7 +1211,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setEnabledAssetIds(prev => {
         const synced = new Set<string>();
         // Keep enabled IDs that still exist in the new assets
-        for (const id of prev) {
+        for (const id of Array.from(prev)) {
           if (newAssetIds.has(id)) {
             synced.add(id);
           }

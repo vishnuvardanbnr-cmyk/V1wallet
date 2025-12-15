@@ -1127,7 +1127,7 @@ export function HardwareStatusCard() {
         console.log("[HardwareStatusCard] Creating wallets for selected chains:", Array.from(softWalletSelectedChains));
         // softWallet.setup() already unlocks the wallet
         // Only create wallets for the selected chains
-        await deriveWallets(softWalletSelectedChains);
+        await deriveWallets(Array.from(softWalletSelectedChains));
         console.log("[HardwareStatusCard] deriveWallets() completed");
         
         setShowSetupDialog(false);
