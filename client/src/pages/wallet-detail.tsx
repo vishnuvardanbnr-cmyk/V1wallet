@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link, useSearch } from "wouter";
+import { useParams, Link, useSearch, useLocation } from "wouter";
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -120,13 +120,19 @@ interface TokenRowProps {
   balance: string;
   usdValue: number;
   chainSymbol: string;
+  onClick?: () => void;
+  isCustomToken?: boolean;
 }
 
-function TokenRow({ assetId, symbol, name, image, price, priceChange24h, balance, usdValue, chainSymbol }: TokenRowProps) {
+function TokenRow({ assetId, symbol, name, image, price, priceChange24h, balance, usdValue, chainSymbol, onClick, isCustomToken }: TokenRowProps) {
   const isPositive = priceChange24h >= 0;
   
   return (
-    <div className="flex items-center justify-between py-3 px-2 hover:bg-muted/30 transition-colors cursor-pointer">
+    <div 
+      className="flex items-center justify-between py-3 px-2 hover:bg-muted/30 transition-colors cursor-pointer"
+      onClick={onClick}
+      data-testid={`token-row-${symbol}`}
+    >
       <div className="flex items-center gap-3">
         {image ? (
           <img 
@@ -163,7 +169,7 @@ export default function WalletDetail() {
   const searchParams = new URLSearchParams(searchString);
   const assetId = searchParams.get('asset');
   
-  const { chains, visibleWallets, topAssets, enabledAssetIds, refreshBalances } = useWallet();
+  const { chains, visibleWallets, topAssets, enabledAssetIds, refreshBalances, customTokens } = useWallet();
   const { toast } = useToast();
   const [prices, setPrices] = useState<PriceData>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -251,6 +257,7 @@ export default function WalletDetail() {
         priceChange24h: priceChange,
         balance,
         usdValue,
+        isCustomToken: false,
       };
     })
     .filter(Boolean) as Array<{
@@ -262,9 +269,26 @@ export default function WalletDetail() {
       priceChange24h: number;
       balance: string;
       usdValue: number;
+      isCustomToken: boolean;
     }>;
 
-  const filteredTokens = chainTokens.filter(token => 
+  const walletCustomTokens = customTokens
+    .filter(t => t.walletId === wallet.id)
+    .map(token => ({
+      id: token.id,
+      symbol: token.symbol,
+      name: token.name,
+      image: undefined,
+      price: 0,
+      priceChange24h: 0,
+      balance: "0",
+      usdValue: 0,
+      isCustomToken: true,
+    }));
+
+  const allTokens = [...chainTokens, ...walletCustomTokens];
+
+  const filteredTokens = allTokens.filter(token => 
     token.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     token.symbol.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -396,18 +420,20 @@ export default function WalletDetail() {
               </div>
             ) : (
               filteredTokens.map(token => (
-                <TokenRow
-                  key={token.id}
-                  assetId={token.id}
-                  symbol={token.symbol}
-                  name={token.name}
-                  image={token.image}
-                  price={token.price}
-                  priceChange24h={token.priceChange24h}
-                  balance={token.balance}
-                  usdValue={token.usdValue}
-                  chainSymbol={chain.symbol}
-                />
+                <Link key={token.id} href={`/wallet/${chainId}/token/${token.isCustomToken ? token.id : 'native'}`}>
+                  <TokenRow
+                    assetId={token.id}
+                    symbol={token.symbol}
+                    name={token.name}
+                    image={token.image}
+                    price={token.price}
+                    priceChange24h={token.priceChange24h}
+                    balance={token.balance}
+                    usdValue={token.usdValue}
+                    chainSymbol={chain.symbol}
+                    isCustomToken={token.isCustomToken}
+                  />
+                </Link>
               ))
             )}
           </div>
