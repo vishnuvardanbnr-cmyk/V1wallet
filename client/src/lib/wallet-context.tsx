@@ -32,8 +32,8 @@ interface WalletContextType {
   setShowPinModal: (show: boolean) => void;
   pinAction: "unlock" | "sign" | "setup" | "recover" | null;
   setPinAction: (action: "unlock" | "sign" | "setup" | "recover" | null) => void;
-  pendingTransaction: { toAddress: string; amount: string; chainId: string } | null;
-  setPendingTransaction: (tx: { toAddress: string; amount: string; chainId: string } | null) => void;
+  pendingTransaction: { toAddress: string; amount: string; chainId: string; tokenSymbol?: string; tokenContractAddress?: string; isNativeToken?: boolean } | null;
+  setPendingTransaction: (tx: { toAddress: string; amount: string; chainId: string; tokenSymbol?: string; tokenContractAddress?: string; isNativeToken?: boolean } | null) => void;
   connectLedger: () => Promise<boolean>;
   connectRaspberryPi: () => Promise<{ success: boolean; hasWallet: boolean; error?: string }>;
   connectSimulated: (seedPhrase: string) => Promise<boolean>;
@@ -85,7 +85,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [selectedChainId, setSelectedChainId] = useState<string | null>(null);
   const [showPinModal, setShowPinModal] = useState(false);
   const [pinAction, setPinAction] = useState<"unlock" | "sign" | "setup" | "recover" | null>(null);
-  const [pendingTransaction, setPendingTransaction] = useState<{ toAddress: string; amount: string; chainId: string } | null>(null);
+  const [pendingTransaction, setPendingTransaction] = useState<{ toAddress: string; amount: string; chainId: string; tokenSymbol?: string; tokenContractAddress?: string; isNativeToken?: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -9,6 +9,7 @@ import {
   Send,
   Shield,
   AlertCircle,
+  Coins,
 } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,7 +24,18 @@ import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { ChainIcon } from "@/components/chain-icon";
 import { HardwareStatusCard } from "@/components/hardware-status";
+import { clientStorage, type CustomToken } from "@/lib/client-storage";
 import type { Chain, Wallet } from "@shared/schema";
+
+interface TokenOption {
+  id: string;
+  symbol: string;
+  name: string;
+  balance: string;
+  isNative: boolean;
+  contractAddress?: string;
+  decimals?: number;
+}
 
 function truncateAddress(address: string): string {
   if (!address) return "";
@@ -84,6 +96,8 @@ interface GasEstimate {
 function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets: Wallet[]; initialChainId?: string }) {
   const { setShowPinModal, setPinAction, setPendingTransaction } = useWallet();
   const [selectedChainId, setSelectedChainId] = useState<string>(initialChainId || "");
+  const [selectedTokenId, setSelectedTokenId] = useState<string>("native");
+  const [tokenOptions, setTokenOptions] = useState<TokenOption[]>([]);
   const [toAddress, setToAddress] = useState("");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
@@ -92,6 +106,7 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
 
   const selectedChain = chains.find((c) => c.id === selectedChainId);
   const selectedWallet = wallets.find((w) => w.chainId === selectedChainId);
+  const selectedToken = tokenOptions.find(t => t.id === selectedTokenId) || tokenOptions[0];
 
   const { data: gasEstimate, isLoading: gasLoading } = useQuery<GasEstimate>({
     queryKey: ["/api/gas-estimate", selectedChainId],
@@ -111,6 +126,53 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
     }
   }, [chains, initialChainId]);
 
+  // Load custom tokens when chain or wallet changes
+  useEffect(() => {
+    async function loadTokenOptions() {
+      if (!selectedChain || !selectedWallet) {
+        setTokenOptions([]);
+        return;
+      }
+
+      // Start with native token
+      const options: TokenOption[] = [{
+        id: "native",
+        symbol: selectedChain.symbol,
+        name: selectedChain.name,
+        balance: selectedWallet.balance,
+        isNative: true,
+      }];
+
+      // Load wallet-specific custom tokens
+      try {
+        const customTokens = await clientStorage.getCustomTokens();
+        const walletTokens = customTokens.filter(token => 
+          token.chainId === selectedChainId && 
+          (token.walletId === selectedWallet.id || !token.walletId)
+        );
+
+        for (const token of walletTokens) {
+          options.push({
+            id: token.id,
+            symbol: token.symbol,
+            name: token.name,
+            balance: "0", // Token balance would need to be fetched
+            isNative: false,
+            contractAddress: token.contractAddress,
+            decimals: token.decimals,
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load custom tokens:", err);
+      }
+
+      setTokenOptions(options);
+      setSelectedTokenId("native");
+    }
+
+    loadTokenOptions();
+  }, [selectedChainId, selectedChain, selectedWallet]);
+
   const handleSend = () => {
     setError("");
 
@@ -124,7 +186,7 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
       return;
     }
 
-    const balance = parseFloat(selectedWallet?.balance || "0");
+    const balance = parseFloat(selectedToken?.balance || "0");
     if (parseFloat(amount) > balance) {
       setError("Insufficient balance");
       return;
@@ -134,22 +196,31 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
       toAddress,
       amount,
       chainId: selectedChainId,
+      tokenSymbol: selectedToken?.symbol,
+      tokenContractAddress: selectedToken?.contractAddress,
+      isNativeToken: selectedToken?.isNative ?? true,
     });
     setPinAction("sign");
     setShowPinModal(true);
   };
 
   const handleMaxAmount = () => {
-    if (selectedWallet) {
-      setAmount(selectedWallet.balance);
+    if (selectedToken) {
+      setAmount(selectedToken.balance);
     }
+  };
+
+  const handleChainChange = (chainId: string) => {
+    setSelectedChainId(chainId);
+    setSelectedTokenId("native");
+    setAmount("");
   };
 
   return (
     <div className="space-y-6">
       <div className="space-y-2">
         <Label htmlFor="chain">Network</Label>
-        <Select value={selectedChainId} onValueChange={setSelectedChainId}>
+        <Select value={selectedChainId} onValueChange={handleChainChange}>
           <SelectTrigger id="chain" data-testid="select-send-chain">
             <SelectValue placeholder="Select network" />
           </SelectTrigger>
@@ -173,6 +244,37 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
       </div>
 
       <div className="space-y-2">
+        <Label htmlFor="token">Coin / Token</Label>
+        <Select value={selectedTokenId} onValueChange={setSelectedTokenId}>
+          <SelectTrigger id="token" data-testid="select-send-token">
+            <SelectValue placeholder="Select coin or token" />
+          </SelectTrigger>
+          <SelectContent>
+            {tokenOptions.map((token) => (
+              <SelectItem key={token.id} value={token.id}>
+                <div className="flex items-center gap-2">
+                  {token.isNative ? (
+                    <ChainIcon symbol={token.symbol} size="sm" />
+                  ) : (
+                    <Coins className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span>{token.symbol}</span>
+                  <span className="text-muted-foreground">
+                    {token.name}
+                  </span>
+                  {token.isNative && (
+                    <span className="text-xs text-muted-foreground">
+                      ({formatBalance(token.balance)})
+                    </span>
+                  )}
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-2">
         <Label htmlFor="recipient">Recipient Address</Label>
         <Input
           id="recipient"
@@ -185,7 +287,7 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <Label htmlFor="amount">Amount</Label>
           <Button 
             type="button"
@@ -195,7 +297,7 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
             onClick={handleMaxAmount}
             data-testid="button-max-amount"
           >
-            Max: {formatBalance(selectedWallet?.balance || "0")} {selectedChain?.symbol}
+            Max: {formatBalance(selectedToken?.balance || "0")} {selectedToken?.symbol || selectedChain?.symbol}
           </Button>
         </div>
         <div className="relative">
@@ -209,7 +311,7 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
             data-testid="input-send-amount"
           />
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            {selectedChain?.symbol}
+            {selectedToken?.symbol || selectedChain?.symbol}
           </span>
         </div>
       </div>
