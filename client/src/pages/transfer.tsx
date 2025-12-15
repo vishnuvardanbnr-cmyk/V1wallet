@@ -218,30 +218,32 @@ function SendTab({ chains, wallets, initialChainId }: { chains: Chain[]; wallets
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <Label htmlFor="chain">Network</Label>
-        <Select value={selectedChainId} onValueChange={handleChainChange}>
-          <SelectTrigger id="chain" data-testid="select-send-chain">
-            <SelectValue placeholder="Select network" />
-          </SelectTrigger>
-          <SelectContent>
-            {chains.map((chain) => {
-              const wallet = wallets.find((w) => w.chainId === chain.id);
-              return (
-                <SelectItem key={chain.id} value={chain.id}>
-                  <div className="flex items-center gap-2">
-                    <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
-                    <span>{chain.name}</span>
-                    <span className="text-muted-foreground">
-                      ({formatBalance(wallet?.balance || "0")} {chain.symbol})
-                    </span>
-                  </div>
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-      </div>
+      {!initialChainId && (
+        <div className="space-y-2">
+          <Label htmlFor="chain">Network</Label>
+          <Select value={selectedChainId} onValueChange={handleChainChange}>
+            <SelectTrigger id="chain" data-testid="select-send-chain">
+              <SelectValue placeholder="Select network" />
+            </SelectTrigger>
+            <SelectContent>
+              {chains.map((chain) => {
+                const wallet = wallets.find((w) => w.chainId === chain.id);
+                return (
+                  <SelectItem key={chain.id} value={chain.id}>
+                    <div className="flex items-center gap-2">
+                      <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                      <span>{chain.name}</span>
+                      <span className="text-muted-foreground">
+                        ({formatBalance(wallet?.balance || "0")} {chain.symbol})
+                      </span>
+                    </div>
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="token">Coin / Token</Label>
