@@ -851,19 +851,8 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
               ) : (
-                chainsWithWallets.map((chain) => {
-                  const chainBalance = getChainBalance(chain);
-                  const chainUSDValue = getChainUSDValue(chain);
-                  const walletCount = displayWallets.filter(w => w.chainId === chain.id).length;
-                  
-                  // Get price change for this chain
-                  const chainAsset = topAssets.find(a => {
-                    const assetSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[a.id];
-                    return assetSymbol === chain.symbol && !TOKEN_PARENT_CHAIN[a.id];
-                  });
-                  const priceChange = chainAsset?.priceChangePercentage24h || 0;
-
-                  return (
+                <div className="space-y-3">
+                  {chainsWithWallets.map((chain) => (
                     <Card 
                       key={chain.id}
                       className="hover-elevate cursor-pointer"
@@ -871,40 +860,13 @@ export default function Dashboard() {
                       data-testid={`card-chain-${chain.symbol}`}
                     >
                       <CardContent className="p-4">
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center justify-center">
                           <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-semibold truncate">{chain.name}</h3>
-                              <Badge variant="secondary" className="text-xs">
-                                {walletCount} {walletCount === 1 ? 'wallet' : 'wallets'}
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-muted-foreground">{chain.symbol}</p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-semibold">{formatUSD(chainUSDValue)}</p>
-                            <div className="flex items-center gap-2 justify-end">
-                              <span className="text-sm text-muted-foreground">
-                                {formatBalance(chainBalance.toString(), 4)} {chain.symbol}
-                              </span>
-                              <span
-                                className={`text-xs font-medium ${
-                                  priceChange >= 0
-                                    ? "text-green-600 dark:text-green-400"
-                                    : "text-red-600 dark:text-red-400"
-                                }`}
-                              >
-                                {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(1)}%
-                              </span>
-                            </div>
-                          </div>
-                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
                         </div>
                       </CardContent>
                     </Card>
-                  );
-                })
+                  ))}
+                </div>
               )}
             </div>
           )}
