@@ -9,11 +9,8 @@ import {
   Wallet,
   Search,
   Plus,
-  Eye,
-  EyeOff,
-  MoreHorizontal,
-  Grid,
-  X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,11 +36,6 @@ import {
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { ChainIcon } from "@/components/chain-icon";
@@ -69,13 +61,11 @@ function truncateAddress(address: string): string {
 }
 
 const COINGECKO_ID_TO_CHAIN_SYMBOL: Record<string, string> = {
-  // Native chain coins - EVM
   'ethereum': 'ETH',
   'matic-network': 'MATIC',
   'binancecoin': 'BNB',
   'avalanche-2': 'AVAX',
   'arbitrum': 'ARB',
-  // Native chain coins - Non-EVM
   'bitcoin': 'BTC',
   'solana': 'SOL',
   'ripple': 'XRP',
@@ -85,16 +75,10 @@ const COINGECKO_ID_TO_CHAIN_SYMBOL: Record<string, string> = {
   'polkadot': 'DOT',
   'litecoin': 'LTC',
   'bitcoin-cash': 'BCH',
-  // Cosmos ecosystem
   'cosmos': 'ATOM',
   'osmosis': 'OSMO',
-  // ERC-20 tokens on Ethereum
   'tether': 'ETH',
-  'tether-bsc': 'BNB',
-  'tether-tron': 'TRX',
   'usd-coin': 'ETH',
-  'usd-coin-bsc': 'BNB',
-  'usd-coin-tron': 'TRX',
   'staked-ether': 'ETH',
   'chainlink': 'ETH',
   'wrapped-bitcoin': 'ETH',
@@ -113,69 +97,24 @@ const COINGECKO_ID_TO_CHAIN_SYMBOL: Record<string, string> = {
   'rocket-pool': 'ETH',
   'frax': 'ETH',
   'dai': 'ETH',
-  'gemini-dollar': 'ETH',
-  'paxos-standard': 'ETH',
-  'true-usd': 'ETH',
-  // BNB Chain tokens
   'pancakeswap-token': 'BNB',
   'venus': 'BNB',
   'baby-doge-coin': 'BNB',
-  'safemoon-2': 'BNB',
-  'bakerytoken': 'BNB',
   'trust-wallet-token': 'BNB',
-  'alpaca-finance': 'BNB',
-  'biswap': 'BNB',
-  // Polygon tokens
-  'quickswap': 'MATIC',
-  'aavegotchi': 'MATIC',
-  'polycat-finance': 'MATIC',
-  // Solana tokens
   'raydium': 'SOL',
-  'serum': 'SOL',
-  'marinade': 'SOL',
-  'orca': 'SOL',
-  'step-finance': 'SOL',
-  'saber': 'SOL',
-  'mango-markets': 'SOL',
-  'star-atlas': 'SOL',
-  'audius': 'SOL',
-  'render-token': 'SOL',
-  'helium': 'SOL',
   'bonk': 'SOL',
   'jupiter-exchange-solana': 'SOL',
   'jito-governance-token': 'SOL',
-  // Avalanche tokens
   'trader-joe': 'AVAX',
   'benqi': 'AVAX',
-  'pangolin': 'AVAX',
-  'platypus-finance': 'AVAX',
-  // Arbitrum tokens
   'gmx': 'ARB',
   'magic': 'ARB',
-  'dopex': 'ARB',
-  'radiant-capital': 'ARB',
-  'camelot-token': 'ARB',
-  // Optimism tokens
-  'velodrome-finance': 'OP',
-  'synthetix-network-token': 'OP',
   'optimism': 'OP',
-  // TRON tokens
-  'just': 'TRX',
-  'sun-token': 'TRX',
-  'bittorrent': 'TRX',
-  // Cardano tokens
-  'minswap': 'ADA',
-  'sundaeswap': 'ADA',
-  'jpg-store': 'ADA',
 };
 
 const TOKEN_PARENT_CHAIN: Record<string, string> = {
   'tether': 'Ethereum',
-  'tether-bsc': 'BNB Chain',
-  'tether-tron': 'TRON',
   'usd-coin': 'Ethereum',
-  'usd-coin-bsc': 'BNB Chain',
-  'usd-coin-tron': 'TRON',
   'staked-ether': 'Ethereum',
   'chainlink': 'Ethereum',
   'wrapped-bitcoin': 'Ethereum',
@@ -184,62 +123,19 @@ const TOKEN_PARENT_CHAIN: Record<string, string> = {
   'aave': 'Ethereum',
   'maker': 'Ethereum',
   'the-graph': 'Ethereum',
-  'compound-governance-token': 'Ethereum',
-  'yearn-finance': 'Ethereum',
-  'sushi': 'Ethereum',
-  'curve-dao-token': 'Ethereum',
-  '1inch': 'Ethereum',
-  'ens': 'Ethereum',
-  'lido-dao': 'Ethereum',
-  'rocket-pool': 'Ethereum',
-  'frax': 'Ethereum',
   'dai': 'Ethereum',
-  'gemini-dollar': 'Ethereum',
-  'paxos-standard': 'Ethereum',
-  'true-usd': 'Ethereum',
   'pancakeswap-token': 'BNB Chain',
   'venus': 'BNB Chain',
-  'baby-doge-coin': 'BNB Chain',
-  'safemoon-2': 'BNB Chain',
-  'bakerytoken': 'BNB Chain',
   'trust-wallet-token': 'BNB Chain',
-  'alpaca-finance': 'BNB Chain',
-  'biswap': 'BNB Chain',
-  'quickswap': 'Polygon',
-  'aavegotchi': 'Polygon',
-  'polycat-finance': 'Polygon',
   'raydium': 'Solana',
-  'serum': 'Solana',
-  'marinade': 'Solana',
-  'orca': 'Solana',
-  'step-finance': 'Solana',
-  'saber': 'Solana',
-  'mango-markets': 'Solana',
-  'star-atlas': 'Solana',
-  'audius': 'Solana',
-  'render-token': 'Solana',
-  'helium': 'Solana',
   'bonk': 'Solana',
   'jupiter-exchange-solana': 'Solana',
   'jito-governance-token': 'Solana',
   'trader-joe': 'Avalanche',
   'benqi': 'Avalanche',
-  'pangolin': 'Avalanche',
-  'platypus-finance': 'Avalanche',
   'gmx': 'Arbitrum',
   'magic': 'Arbitrum',
-  'dopex': 'Arbitrum',
-  'radiant-capital': 'Arbitrum',
-  'camelot-token': 'Arbitrum',
-  'velodrome-finance': 'Optimism',
-  'synthetix-network-token': 'Optimism',
   'optimism': 'Optimism',
-  'just': 'TRON',
-  'sun-token': 'TRON',
-  'bittorrent': 'TRON',
-  'minswap': 'Cardano',
-  'sundaeswap': 'Cardano',
-  'jpg-store': 'Cardano',
 };
 
 const JSDELIVR_CDN = 'https://cdn.jsdelivr.net/npm/cryptocurrency-icons@0.16.1/128/color';
@@ -269,6 +165,9 @@ const CRYPTO_ICONS: Record<string, string> = {
   'cosmos': `${JSDELIVR_CDN}/atom.png`,
   'osmosis': `${COINGECKO_CDN}/16724/small/osmo.png`,
 };
+
+// View state for hierarchical navigation: chains -> wallets -> tokens
+type ViewLevel = 'chains' | 'wallets' | 'tokens';
 
 interface CombinedAssetCardProps {
   asset: TopAsset;
@@ -314,24 +213,23 @@ function CombinedAssetCard({ asset, wallet, chain, prices, tokenBalance }: Combi
   const cardContent = (
     <Card className="hover-elevate cursor-pointer transition-all h-full" data-testid={`card-asset-${asset.id}`}>
       <CardContent className="p-3 sm:p-4 flex flex-col h-full">
-        {/* Mobile: Compact single-row layout */}
-        <div className="flex items-center justify-between gap-3 sm:hidden">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             {(asset.image || CRYPTO_ICONS[asset.id]) ? (
               <img
                 src={asset.image || CRYPTO_ICONS[asset.id] || ''}
                 alt={asset.name}
-                className="h-8 w-8 rounded-full bg-muted shrink-0"
+                className="h-10 w-10 rounded-full bg-muted shrink-0"
                 onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
               />
             ) : chain ? (
-              <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+              <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="md" />
             ) : (
-              <div className="h-8 w-8 rounded-full bg-muted shrink-0" />
+              <div className="h-10 w-10 rounded-full bg-muted shrink-0" />
             )}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold truncate text-sm">{asset.name}</h3>
+                <h3 className="font-semibold truncate">{asset.name}</h3>
                 <span
                   className={`text-xs font-medium shrink-0 ${
                     asset.priceChangePercentage24h >= 0
@@ -342,7 +240,7 @@ function CombinedAssetCard({ asset, wallet, chain, prices, tokenBalance }: Combi
                   {asset.priceChangePercentage24h >= 0 ? "+" : ""}{asset.priceChangePercentage24h.toFixed(1)}%
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {asset.symbol.toUpperCase()}
                 {parentChain && <span className="ml-1 opacity-70">on {parentChain}</span>}
               </p>
@@ -351,147 +249,44 @@ function CombinedAssetCard({ asset, wallet, chain, prices, tokenBalance }: Combi
           <div className="text-right shrink-0">
             {hasWallet ? (
               <>
-                <p className="font-semibold text-sm" data-testid={`text-value-${asset.id}`}>{formatUSD(usdValue)}</p>
-                <p className="text-xs text-muted-foreground">{formatBalance(effectiveBalance)} {displaySymbol}</p>
+                <p className="font-semibold" data-testid={`text-value-${asset.id}`}>{formatUSD(usdValue)}</p>
+                <p className="text-sm text-muted-foreground">{formatBalance(effectiveBalance)} {displaySymbol}</p>
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">{formatUSD(asset.currentPrice)}</p>
+              <p className="text-sm text-muted-foreground">{formatUSD(asset.currentPrice)}</p>
             )}
           </div>
         </div>
 
-        {/* Desktop: Full expanded layout */}
-        <div className="hidden sm:block">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-3">
-              {(asset.image || CRYPTO_ICONS[asset.id]) ? (
-                <img
-                  src={asset.image || CRYPTO_ICONS[asset.id] || ''}
-                  alt={asset.name}
-                  className="h-8 w-8 rounded-full bg-muted"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-              ) : chain ? (
-                <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="md" />
-              ) : (
-                <div className="h-8 w-8 rounded-full bg-muted" />
-              )}
-              <div className="min-w-0">
-                <h3 className="font-semibold truncate">{asset.name}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {asset.symbol.toUpperCase()}
-                  {parentChain && <span className="ml-1 opacity-70">on {parentChain}</span>}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-1 shrink-0">
-              <Badge variant="secondary" className="text-xs">
-                #{asset.marketCapRank}
-              </Badge>
-              <span
-                className={`text-xs font-medium ${
-                  asset.priceChangePercentage24h >= 0
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-red-600 dark:text-red-400"
-                }`}
-                data-testid={`text-change-${asset.id}`}
+        {hasWallet && (
+          <div className="mt-3 pt-3 border-t flex items-center justify-between">
+            <code className="text-xs font-mono text-muted-foreground">
+              {truncateAddress(wallet.address)}
+            </code>
+            <div className="flex gap-1">
+              <Button 
+                size="icon" 
+                variant="ghost" 
+                className="h-7 w-7"
+                onClick={copyAddress}
+                data-testid={`button-copy-${asset.id}`}
               >
-                {asset.priceChangePercentage24h >= 0 ? "+" : ""}
-                {asset.priceChangePercentage24h.toFixed(2)}%
-              </span>
+                <Copy className="h-3 w-3" />
+              </Button>
+              {chain.blockExplorer && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7"
+                  onClick={openExplorer}
+                  data-testid={`button-explorer-${asset.id}`}
+                >
+                  <ExternalLink className="h-3 w-3" />
+                </Button>
+              )}
             </div>
           </div>
-
-          <div className="mt-4 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm text-muted-foreground">Price</p>
-              <p className="text-sm font-medium">{formatUSD(asset.currentPrice)}</p>
-            </div>
-            
-            {hasWallet ? (
-              <>
-                <div className="flex items-baseline justify-between gap-2 mt-1">
-                  <p className="text-sm text-muted-foreground">Balance</p>
-                  <p className="text-lg font-bold">
-                    {formatBalance(effectiveBalance)} <span className="text-sm font-normal text-muted-foreground">{displaySymbol}</span>
-                  </p>
-                </div>
-                <div className="flex items-baseline justify-between gap-2 mt-1">
-                  <p className="text-sm text-muted-foreground">Value</p>
-                  <p className="text-base font-semibold text-foreground">
-                    {formatUSD(usdValue)}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-2 mt-2 text-muted-foreground">
-                <Wallet className="h-4 w-4" />
-                <p className="text-sm">No wallet</p>
-              </div>
-            )}
-          </div>
-
-          {hasWallet && (
-            <>
-              <div className="mt-3 flex items-center justify-between rounded-lg bg-muted/50 p-2">
-                <code className="text-xs font-mono text-muted-foreground">
-                  {truncateAddress(wallet.address)}
-                </code>
-                <div className="flex gap-1">
-                  <Button 
-                    size="icon" 
-                    variant="ghost" 
-                    className="h-7 w-7"
-                    onClick={copyAddress}
-                    data-testid={`button-copy-${asset.id}`}
-                  >
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                  {chain.blockExplorer && (
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7"
-                      onClick={openExplorer}
-                      data-testid={`button-explorer-${asset.id}`}
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-3 flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="flex-1" 
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    navigate(`/transfer?type=send&chain=${chain.id}`);
-                  }}
-                >
-                  <ArrowUpRight className="mr-1.5 h-4 w-4" />
-                  Send
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="flex-1" 
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    navigate(`/transfer?type=receive&chain=${chain.id}`);
-                  }}
-                >
-                  <ArrowDownLeft className="mr-1.5 h-4 w-4" />
-                  Receive
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -529,7 +324,6 @@ function DashboardSkeleton() {
               </div>
               <Skeleton className="h-4 w-24 mt-4" />
               <Skeleton className="h-6 w-32 mt-2" />
-              <Skeleton className="h-10 w-full mt-4" />
             </CardContent>
           </Card>
         ))}
@@ -553,10 +347,11 @@ export default function Dashboard() {
   const [seedConfirmed, setSeedConfirmed] = useState(false);
   const [tokenBalances, setTokenBalances] = useState<Record<string, string>>({});
   const [customTokenBalances, setCustomTokenBalances] = useState<Record<string, string>>({});
-  const [selectedChainForList, setSelectedChainForList] = useState<string | null>(null);
-  const [walletDetailOpen, setWalletDetailOpen] = useState(false);
-  const [selectedWalletChain, setSelectedWalletChain] = useState<{ wallet: WalletType; chain: Chain } | null>(null);
-  const [showBalance, setShowBalance] = useState(true);
+  
+  // Hierarchical navigation state
+  const [viewLevel, setViewLevel] = useState<ViewLevel>('chains');
+  const [selectedChain, setSelectedChain] = useState<Chain | null>(null);
+  const [selectedWallet, setSelectedWallet] = useState<WalletType | null>(null);
 
   useEffect(() => {
     fetchPrices().then(setPrices);
@@ -687,7 +482,6 @@ export default function Dashboard() {
     const aData = getWalletForAsset(a);
     const bData = getWalletForAsset(b);
     
-    // For token assets, use tokenBalances; for native coins, use wallet balance
     const aIsToken = isTokenAsset(a.id);
     const bIsToken = isTokenAsset(b.id);
     
@@ -702,7 +496,6 @@ export default function Dashboard() {
         ? calculateUSDValue(bData.wallet.balance, bData.chain.symbol, prices) 
         : 0);
     
-    // Sort by USD value descending, then by market cap rank for assets with 0 value
     if (bValue !== aValue) {
       return bValue - aValue;
     }
@@ -727,37 +520,53 @@ export default function Dashboard() {
 
   const hasWallets = displayWallets.length > 0;
 
-  // Get unique chains from enabled assets for TokenPocket-style layout
-  const enabledChains = useMemo(() => {
-    const chainSet = new Set<string>();
-    sortedEnabledAssets.forEach(asset => {
-      const chainSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[asset.id];
-      if (chainSymbol) {
-        chainSet.add(chainSymbol);
-      }
-    });
-    return Array.from(chainSet);
-  }, [sortedEnabledAssets]);
+  // Get chains that have wallets - for the chain selection view
+  const chainsWithWallets = useMemo(() => {
+    const chainIds = new Set(displayWallets.map(w => w.chainId));
+    return displayChains.filter(c => chainIds.has(c.id));
+  }, [displayChains, displayWallets]);
 
-  // Get assets for selected chain
-  const assetsForSelectedChain = useMemo(() => {
-    if (!selectedChainForList) return sortedEnabledAssets;
-    return sortedEnabledAssets.filter(asset => {
-      const chainSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[asset.id];
-      return chainSymbol === selectedChainForList;
-    });
-  }, [sortedEnabledAssets, selectedChainForList]);
+  // Calculate balance per chain
+  const getChainBalance = (chain: Chain) => {
+    const walletsForChain = displayWallets.filter(w => w.chainId === chain.id);
+    return walletsForChain.reduce((sum, w) => sum + parseFloat(w.balance), 0);
+  };
 
-  // Auto-select first chain when wallets are available and no chain is selected
-  useEffect(() => {
-    if (displayWallets.length > 0 && selectedChainForList === null) {
-      const firstWallet = displayWallets[0];
-      const firstChain = chains.find(c => c.id === firstWallet.chainId);
-      if (firstChain) {
-        setSelectedChainForList(firstChain.symbol);
-      }
-    }
-  }, [displayWallets, chains, selectedChainForList]);
+  const getChainUSDValue = (chain: Chain) => {
+    const walletsForChain = displayWallets.filter(w => w.chainId === chain.id);
+    return walletsForChain.reduce((sum, w) => {
+      return sum + calculateUSDValue(w.balance, chain.symbol, prices);
+    }, 0);
+  };
+
+  // Get wallets for selected chain
+  const walletsForSelectedChain = useMemo(() => {
+    if (!selectedChain) return [];
+    return displayWallets.filter(w => w.chainId === selectedChain.id);
+  }, [selectedChain, displayWallets]);
+
+  // Get tokens for selected wallet (native + ERC20 tokens on that chain)
+  const tokensForSelectedWallet = useMemo(() => {
+    if (!selectedWallet || !selectedChain) return [];
+    
+    // Get native asset for this chain
+    const nativeAsset = topAssets.find(a => {
+      const chainSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[a.id];
+      return chainSymbol === selectedChain.symbol && !TOKEN_PARENT_CHAIN[a.id];
+    });
+    
+    // Get ERC20 tokens for this chain
+    const tokenAssets = topAssets.filter(a => {
+      const chainSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[a.id];
+      return chainSymbol === selectedChain.symbol && TOKEN_PARENT_CHAIN[a.id] && enabledAssetIds.has(a.id);
+    });
+    
+    const assets: TopAsset[] = [];
+    if (nativeAsset) assets.push(nativeAsset);
+    assets.push(...tokenAssets);
+    
+    return assets;
+  }, [selectedWallet, selectedChain, topAssets, enabledAssetIds]);
   
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -798,6 +607,29 @@ export default function Dashboard() {
       toast({ title: "Error", description: "Failed to create new wallet", variant: "destructive" });
     }
   };
+
+  // Navigation handlers
+  const handleSelectChain = (chain: Chain) => {
+    setSelectedChain(chain);
+    setSelectedWallet(null);
+    setViewLevel('wallets');
+  };
+
+  const handleSelectWallet = (wallet: WalletType) => {
+    setSelectedWallet(wallet);
+    setViewLevel('tokens');
+  };
+
+  const handleBack = () => {
+    if (viewLevel === 'tokens') {
+      setSelectedWallet(null);
+      setViewLevel('wallets');
+    } else if (viewLevel === 'wallets') {
+      setSelectedChain(null);
+      setSelectedWallet(null);
+      setViewLevel('chains');
+    }
+  };
   
   if (!hasWallets) {
     return (
@@ -808,17 +640,24 @@ export default function Dashboard() {
     );
   }
 
-  // TokenPocket-style layout for Soft Wallet
+  // Soft Wallet - Hierarchical Flow: Chains -> Wallets -> Tokens
   if (walletMode === "soft_wallet") {
     return (
-      <div className="min-h-screen bg-background relative">
-        {/* Animated Mesh Gradient Background */}
-        <div className="mesh-bg" />
-        
-        {/* Header with Balance */}
-        <div className="glass-card hero-balance rounded-xl mx-4 mt-4 p-4 relative z-10">
+      <div className="min-h-screen bg-background">
+        {/* Header */}
+        <div className="p-4 border-b">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
+              {viewLevel !== 'chains' && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={handleBack}
+                  data-testid="button-back"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </Button>
+              )}
               {availableAccounts.length > 1 ? (
                 <Select
                   value={selectedAccountIndex.toString()}
@@ -836,41 +675,45 @@ export default function Dashboard() {
                   </SelectContent>
                 </Select>
               ) : (
-                <span className="text-muted-foreground text-sm font-mono">Wallet</span>
+                <span className="font-semibold">
+                  {viewLevel === 'chains' && 'Select Chain'}
+                  {viewLevel === 'wallets' && selectedChain?.name}
+                  {viewLevel === 'tokens' && `${selectedChain?.symbol} Wallet`}
+                </span>
               )}
+            </div>
+            <div className="flex items-center gap-2">
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-6 w-6"
                 onClick={handleRefresh}
                 disabled={isRefreshing || balanceCacheStatus.isRefreshing}
                 data-testid="button-refresh-portfolio"
               >
-                <RefreshCw className={`h-3 w-3 ${isRefreshing || balanceCacheStatus.isRefreshing ? "animate-spin" : ""}`} />
+                <RefreshCw className={`h-4 w-4 ${isRefreshing || balanceCacheStatus.isRefreshing ? "animate-spin" : ""}`} />
               </Button>
+              <WalletModeSelector />
             </div>
-            <WalletModeSelector />
           </div>
           
-          <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-3xl font-bold gradient-text balance-glow" data-testid="text-portfolio-value">
+          {/* Total Balance */}
+          <div className="text-center py-4">
+            <p className="text-sm text-muted-foreground mb-1">Total Balance</p>
+            <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
               {formatUSD(totalUSDValue)}
             </h2>
-            {balanceCacheStatus.isRefreshing && (
-              <span className="text-xs text-muted-foreground animate-pulse">...</span>
-            )}
           </div>
 
-          {/* Send/Receive Buttons */}
+          {/* Action Buttons */}
           <div className="flex gap-3">
             <Link href="/transfer?type=send" className="flex-1">
-              <Button variant="default" className="w-full holo-button">
+              <Button variant="default" className="w-full">
                 <ArrowUpRight className="h-4 w-4 mr-2" />
                 Send
               </Button>
             </Link>
             <Link href="/transfer?type=receive" className="flex-1">
-              <Button variant="default" className="w-full holo-button">
+              <Button variant="default" className="w-full">
                 <ArrowDownLeft className="h-4 w-4 mr-2" />
                 Receive
               </Button>
@@ -878,46 +721,49 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Main Content with Left Sidebar */}
-        <div className="flex mt-4 relative z-10" style={{ height: 'calc(100vh - 200px)' }}>
-          {/* Left Chain Sidebar - Orbital Style */}
-          <div className="w-20 flex flex-col items-center gap-3 py-4 glass-card border-r overflow-y-auto mx-2 rounded-xl">
-            {/* Show chains that have wallets */}
-            {chains
-              .filter(chain => displayWallets.some(w => w.chainId === chain.id))
-              .map((chain) => (
-                <button
-                  key={chain.symbol}
-                  onClick={() => setSelectedChainForList(chain.symbol)}
-                  className={`w-12 h-12 rounded-full flex items-center justify-center transition-all orbital-chain ${
-                    selectedChainForList === chain.symbol 
-                      ? 'bg-primary/20 ring-2 ring-primary/50 selected' 
-                      : 'bg-muted/50 hover:bg-accent/50'
-                  }`}
-                  title={chain.name}
-                >
-                  <div className={selectedChainForList === chain.symbol ? 'chain-ring' : ''}>
-                    <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
-                  </div>
-                </button>
-              ))}
-          </div>
+        {/* Breadcrumb */}
+        <div className="px-4 py-2 bg-muted/30 flex items-center gap-2 text-sm">
+          <button 
+            onClick={() => { setViewLevel('chains'); setSelectedChain(null); setSelectedWallet(null); }}
+            className={`${viewLevel === 'chains' ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            data-testid="breadcrumb-chains"
+          >
+            Chains
+          </button>
+          {selectedChain && (
+            <>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <button 
+                onClick={() => { setViewLevel('wallets'); setSelectedWallet(null); }}
+                className={`${viewLevel === 'wallets' ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                data-testid="breadcrumb-wallets"
+              >
+                {selectedChain.name}
+              </button>
+            </>
+          )}
+          {selectedWallet && (
+            <>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <span className="font-semibold text-foreground" data-testid="breadcrumb-tokens">
+                Tokens
+              </span>
+            </>
+          )}
+        </div>
 
-          {/* Right Content - Wallet List */}
-          <div className="flex-1 p-4 overflow-y-auto">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground text-sm">
-                  {selectedChainForList ? selectedChainForList : 'All Assets'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
+        {/* Main Content */}
+        <div className="p-4">
+          {/* LEVEL 1: Chain Selection */}
+          {viewLevel === 'chains' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-lg">Select a Chain</h3>
                 <Dialog open={showCreateWalletDialog} onOpenChange={setShowCreateWalletDialog}>
                   <DialogTrigger asChild>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" data-testid="button-create-wallet">
-                      <Plus className="h-4 w-4" />
+                    <Button size="sm" variant="outline" data-testid="button-create-wallet">
+                      <Plus className="h-4 w-4 mr-1" />
+                      New Wallet
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
@@ -943,196 +789,373 @@ export default function Dashboard() {
                         <Label>Wallet Type</Label>
                         <RadioGroup 
                           value={walletCreationType} 
-                        onValueChange={(val) => setWalletCreationType(val as "derive" | "new-seed")}
-                        className="space-y-2"
-                      >
-                        <div className="flex items-start gap-3 p-3 rounded-md border">
-                          <RadioGroupItem value="derive" id="derive" className="mt-0.5" data-testid="radio-derive" />
-                          <div className="flex-1">
-                            <Label htmlFor="derive" className="font-medium cursor-pointer">Derive from existing seed</Label>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              Uses your main seed phrase with a new account index.
-                            </p>
+                          onValueChange={(val) => setWalletCreationType(val as "derive" | "new-seed")}
+                          className="space-y-2"
+                        >
+                          <div className="flex items-start gap-3 p-3 rounded-md border">
+                            <RadioGroupItem value="derive" id="derive" className="mt-0.5" data-testid="radio-derive" />
+                            <div className="flex-1">
+                              <Label htmlFor="derive" className="font-medium cursor-pointer">Derive from existing seed</Label>
+                              <p className="text-sm text-muted-foreground mt-1">
+                                Uses your main seed phrase with a new account index.
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-start gap-3 p-3 rounded-md border">
-                          <RadioGroupItem value="new-seed" id="new-seed" className="mt-0.5" data-testid="radio-new-seed" />
-                          <div className="flex-1">
-                            <Label htmlFor="new-seed" className="font-medium cursor-pointer">Generate new seed phrase</Label>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              Creates a completely independent wallet with its own seed phrase.
-                            </p>
+                          <div className="flex items-start gap-3 p-3 rounded-md border">
+                            <RadioGroupItem value="new-seed" id="new-seed" className="mt-0.5" data-testid="radio-new-seed" />
+                            <div className="flex-1">
+                              <Label htmlFor="new-seed" className="font-medium cursor-pointer">Generate new seed phrase</Label>
+                              <p className="text-sm text-muted-foreground mt-1">
+                                Creates a completely independent wallet with its own seed phrase.
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </RadioGroup>
-                      {walletCreationType === "new-seed" && (
-                        <div className="pt-2">
-                          <Label htmlFor="seed-pin">PIN for new seed (min 4 characters)</Label>
-                          <Input
-                            id="seed-pin"
-                            type="password"
-                            placeholder="Enter PIN to encrypt new seed"
-                            value={seedPinInput}
-                            onChange={(e) => setSeedPinInput(e.target.value)}
-                            className="mt-2"
-                            data-testid="input-seed-pin"
-                          />
-                        </div>
-                      )}
+                        </RadioGroup>
+                        {walletCreationType === "new-seed" && (
+                          <div className="pt-2">
+                            <Label htmlFor="seed-pin">PIN for new seed (min 4 characters)</Label>
+                            <Input
+                              id="seed-pin"
+                              type="password"
+                              placeholder="Enter PIN to encrypt new seed"
+                              value={seedPinInput}
+                              onChange={(e) => setSeedPinInput(e.target.value)}
+                              className="mt-2"
+                              data-testid="input-seed-pin"
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => {
-                      setShowCreateWalletDialog(false);
-                      setWalletCreationType("derive");
-                      setSeedPinInput("");
-                    }}>
-                      Cancel
-                    </Button>
-                    <Button onClick={handleCreateWallet} disabled={isLoading} data-testid="button-confirm-create-wallet">
-                      {isLoading ? "Creating..." : "Create Wallet"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/manage-crypto">
-                  <Settings className="h-4 w-4" />
-                </Link>
-              </Button>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => {
+                        setShowCreateWalletDialog(false);
+                        setWalletCreationType("derive");
+                        setSeedPinInput("");
+                      }}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleCreateWallet} disabled={isLoading} data-testid="button-confirm-create-wallet">
+                        {isLoading ? "Creating..." : "Create Wallet"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {chainsWithWallets.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
+                    <p className="text-muted-foreground">No chains available</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                chainsWithWallets.map((chain) => {
+                  const chainBalance = getChainBalance(chain);
+                  const chainUSDValue = getChainUSDValue(chain);
+                  const walletCount = displayWallets.filter(w => w.chainId === chain.id).length;
+                  
+                  // Get price change for this chain
+                  const chainAsset = topAssets.find(a => {
+                    const assetSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[a.id];
+                    return assetSymbol === chain.symbol && !TOKEN_PARENT_CHAIN[a.id];
+                  });
+                  const priceChange = chainAsset?.priceChangePercentage24h || 0;
+
+                  return (
+                    <Card 
+                      key={chain.id}
+                      className="hover-elevate cursor-pointer"
+                      onClick={() => handleSelectChain(chain)}
+                      data-testid={`card-chain-${chain.symbol}`}
+                    >
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-4">
+                          <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-semibold truncate">{chain.name}</h3>
+                              <Badge variant="secondary" className="text-xs">
+                                {walletCount} {walletCount === 1 ? 'wallet' : 'wallets'}
+                              </Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground">{chain.symbol}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">{formatUSD(chainUSDValue)}</p>
+                            <div className="flex items-center gap-2 justify-end">
+                              <span className="text-sm text-muted-foreground">
+                                {formatBalance(chainBalance.toString(), 4)} {chain.symbol}
+                              </span>
+                              <span
+                                className={`text-xs font-medium ${
+                                  priceChange >= 0
+                                    ? "text-green-600 dark:text-green-400"
+                                    : "text-red-600 dark:text-red-400"
+                                }`}
+                              >
+                                {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(1)}%
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
+              )}
             </div>
-          </div>
+          )}
 
-          {/* Seed Reveal Dialog */}
-          <Dialog open={showSeedRevealDialog} onOpenChange={(open) => {
-            if (!open && !seedConfirmed) return;
-            setShowSeedRevealDialog(open);
-            if (!open) {
-              setNewSeedPhrase("");
-              setSeedConfirmed(false);
-            }
-          }}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Your New Seed Phrase</DialogTitle>
-                <DialogDescription>
-                  Write down these 12 words and store them securely.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="p-4 bg-muted rounded-md font-mono text-sm break-words" data-testid="text-seed-phrase">
-                {newSeedPhrase}
-              </div>
-              <div className="flex items-center gap-2 mt-4">
-                <Checkbox 
-                  id="seed-confirmed" 
-                  checked={seedConfirmed} 
-                  onCheckedChange={(checked) => setSeedConfirmed(!!checked)} 
-                  data-testid="checkbox-seed-confirmed"
-                />
-                <Label htmlFor="seed-confirmed" className="cursor-pointer">I have written down my seed phrase</Label>
-              </div>
-              <DialogFooter>
-                <Button disabled={!seedConfirmed} onClick={() => {
-                  setShowSeedRevealDialog(false);
-                  setNewSeedPhrase("");
-                  setSeedConfirmed(false);
-                  toast({ title: "Wallet Created", description: "New wallet with independent seed created" });
-                }} data-testid="button-seed-done">
-                  Done
+          {/* LEVEL 2: Wallet Selection for Chain */}
+          {viewLevel === 'wallets' && selectedChain && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-lg">
+                  {selectedChain.name} Wallets
+                </h3>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href="/manage-crypto">
+                    <Settings className="h-4 w-4" />
+                  </Link>
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </div>
 
-          {/* Wallet List for Selected Chain */}
-          {(() => {
-            const selectedChain = chains.find(c => c.symbol === selectedChainForList);
-            const walletsForChain = selectedChain 
-              ? displayWallets.filter(w => w.chainId === selectedChain.id)
-              : [];
-            
-            // Get price change for this chain from topAssets
-            const chainAsset = topAssets.find(a => {
-              const assetSymbol = COINGECKO_ID_TO_CHAIN_SYMBOL[a.id];
-              return assetSymbol === selectedChainForList;
-            });
-            const priceChange = chainAsset?.priceChangePercentage24h || 0;
-
-            if (!selectedChain) {
-              return (
-                <div className="text-center py-12">
-                  <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-                  <p className="text-muted-foreground">Select a chain from the sidebar</p>
-                </div>
-              );
-            }
-
-            if (walletsForChain.length === 0) {
-              return (
-                <div className="text-center py-12">
-                  <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-                  <p className="text-muted-foreground">No wallets for {selectedChain.name}</p>
-                </div>
-              );
-            }
-
-            return (
-              <div className="space-y-2">
-                {walletsForChain.map((wallet) => {
+              {walletsForSelectedChain.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
+                    <p className="text-muted-foreground">No wallets for {selectedChain.name}</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                walletsForSelectedChain.map((wallet, index) => {
                   const balance = parseFloat(wallet.balance);
                   const usdValue = calculateUSDValue(wallet.balance, selectedChain.symbol, prices);
 
                   return (
-                    <Link 
+                    <Card 
                       key={wallet.id}
-                      href={`/wallet/${selectedChain.id}`}
+                      className="hover-elevate cursor-pointer"
+                      onClick={() => handleSelectWallet(wallet)}
+                      data-testid={`card-wallet-${wallet.id}`}
                     >
-                      <div 
-                        className="flex items-center gap-4 p-4 rounded-xl glass-card asset-card-glow cursor-pointer"
-                        data-testid={`wallet-row-${wallet.id}`}
-                      >
-                        {/* Chain Icon */}
-                        <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="md" />
-
-                        {/* Wallet Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-medium truncate">{selectedChain.name}</h3>
-                            <span
-                              className={`text-xs font-medium ${
-                                priceChange >= 0
-                                  ? "text-green-600 dark:text-green-400"
-                                  : "text-red-600 dark:text-red-400"
-                              }`}
-                            >
-                              {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(1)}%
-                            </span>
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-4">
+                          <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                            <Wallet className="h-6 w-6 text-muted-foreground" />
                           </div>
-                          <p className="text-sm text-muted-foreground">
-                            {selectedChain.symbol}
-                          </p>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold">
+                              {wallet.label || `Wallet ${index + 1}`}
+                            </h3>
+                            <p className="text-sm text-muted-foreground font-mono">
+                              {truncateAddress(wallet.address)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">{formatUSD(usdValue)}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {formatBalance(wallet.balance, 4)} {selectedChain.symbol}
+                            </p>
+                          </div>
+                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
                         </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
+              )}
+            </div>
+          )}
 
-                        {/* Balance & Value */}
-                        <div className="text-right">
-                          <p className="font-medium" data-testid={`text-value-${wallet.id}`}>
-                            {formatUSD(usdValue)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {formatBalance(wallet.balance, 4)} {selectedChain.symbol}
-                          </p>
+          {/* LEVEL 3: Token Holdings for Wallet */}
+          {viewLevel === 'tokens' && selectedChain && selectedWallet && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="font-semibold text-lg">
+                    {selectedWallet.label || 'Wallet'} Holdings
+                  </h3>
+                  <p className="text-sm text-muted-foreground font-mono">
+                    {truncateAddress(selectedWallet.address)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => {
+                      navigator.clipboard.writeText(selectedWallet.address);
+                      toast({ title: "Copied", description: "Address copied to clipboard" });
+                    }}
+                    data-testid="button-copy-address"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                  {selectedChain.blockExplorer && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => window.open(`${selectedChain.blockExplorer}/address/${selectedWallet.address}`, "_blank")}
+                      data-testid="button-open-explorer"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Native Token */}
+              <Card data-testid={`card-token-native`}>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-4">
+                    <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="lg" />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold">{selectedChain.name}</h3>
+                      <p className="text-sm text-muted-foreground">{selectedChain.symbol}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold">
+                        {formatUSD(calculateUSDValue(selectedWallet.balance, selectedChain.symbol, prices))}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatBalance(selectedWallet.balance, 4)} {selectedChain.symbol}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* ERC20 Tokens */}
+              {tokensForSelectedWallet
+                .filter(a => TOKEN_PARENT_CHAIN[a.id])
+                .map((token) => {
+                  const balance = tokenBalances[token.id] || "0";
+                  const balanceNum = parseFloat(balance);
+                  const usdValue = balanceNum * (token.currentPrice || 0);
+
+                  return (
+                    <Card key={token.id} data-testid={`card-token-${token.id}`}>
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-4">
+                          {(token.image || CRYPTO_ICONS[token.id]) ? (
+                            <img
+                              src={token.image || CRYPTO_ICONS[token.id] || ''}
+                              alt={token.name}
+                              className="h-12 w-12 rounded-full bg-muted"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                            />
+                          ) : (
+                            <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-sm font-semibold">
+                              {token.symbol.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold">{token.name}</h3>
+                            <p className="text-sm text-muted-foreground">{token.symbol.toUpperCase()}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">{formatUSD(usdValue)}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {formatBalance(balance, 4)} {token.symbol.toUpperCase()}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </Link>
+                      </CardContent>
+                    </Card>
                   );
                 })}
-              </div>
-            );
-          })()}
-        </div>
-      </div>
 
-    </div>
+              {/* Custom Tokens for this chain */}
+              {customTokens
+                .filter(t => t.chainId === selectedChain.symbol)
+                .map((token) => {
+                  const balance = customTokenBalances[token.id] || "0";
+                  
+                  return (
+                    <Card key={token.id} data-testid={`card-custom-token-${token.id}`}>
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-4">
+                          <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-sm font-semibold">
+                            {token.symbol.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-semibold">{token.name}</h3>
+                              <Badge variant="outline" className="text-xs">Custom</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground">{token.symbol}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">
+                              {formatBalance(balance, 4)} {token.symbol}
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+
+              {tokensForSelectedWallet.filter(a => TOKEN_PARENT_CHAIN[a.id]).length === 0 && 
+               customTokens.filter(t => t.chainId === selectedChain.symbol).length === 0 && (
+                <Card>
+                  <CardContent className="py-8 text-center">
+                    <p className="text-muted-foreground text-sm">No additional tokens found</p>
+                    <Button variant="outline" size="sm" className="mt-3" asChild>
+                      <Link href="/manage-crypto">Add Custom Token</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Seed Reveal Dialog */}
+        <Dialog open={showSeedRevealDialog} onOpenChange={(open) => {
+          if (!open && !seedConfirmed) return;
+          setShowSeedRevealDialog(open);
+          if (!open) {
+            setNewSeedPhrase("");
+            setSeedConfirmed(false);
+          }
+        }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Your New Seed Phrase</DialogTitle>
+              <DialogDescription>
+                Write down these 12 words and store them securely.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="p-4 bg-muted rounded-md font-mono text-sm break-words" data-testid="text-seed-phrase">
+              {newSeedPhrase}
+            </div>
+            <div className="flex items-center gap-2 mt-4">
+              <Checkbox 
+                id="seed-confirmed" 
+                checked={seedConfirmed} 
+                onCheckedChange={(checked) => setSeedConfirmed(!!checked)} 
+                data-testid="checkbox-seed-confirmed"
+              />
+              <Label htmlFor="seed-confirmed" className="cursor-pointer">I have written down my seed phrase</Label>
+            </div>
+            <DialogFooter>
+              <Button disabled={!seedConfirmed} onClick={() => {
+                setShowSeedRevealDialog(false);
+                setNewSeedPhrase("");
+                setSeedConfirmed(false);
+                toast({ title: "Wallet Created", description: "New wallet with independent seed created" });
+              }} data-testid="button-seed-done">
+                Done
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     );
   }
 
@@ -1362,7 +1385,6 @@ export default function Dashboard() {
             })}
             {customTokens.map((token) => {
               const balance = customTokenBalances[token.id] || "0";
-              const balanceNum = parseFloat(balance);
               return (
                 <Card key={token.id} className="hover-elevate transition-all h-full" data-testid={`card-custom-token-${token.id}`}>
                   <CardContent className="p-3 sm:p-4 flex flex-col h-full">
