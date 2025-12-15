@@ -1102,17 +1102,22 @@ export default function Dashboard() {
                   );
                 })}
 
-              {tokensForSelectedWallet.filter(a => TOKEN_PARENT_CHAIN[a.id]).length === 0 && 
-               customTokens.filter(t => t.chainId === selectedChain.symbol).length === 0 && (
-                <Card>
-                  <CardContent className="py-8 text-center">
-                    <p className="text-muted-foreground text-sm">No additional tokens found</p>
-                    <Button variant="outline" size="sm" className="mt-3" asChild>
-                      <Link href="/manage-crypto">Add Custom Token</Link>
-                    </Button>
+              {/* Add Custom Token Button - Always shown at the end */}
+              <Card className="hover-elevate cursor-pointer" data-testid="card-add-custom-token">
+                <Link href="/manage-crypto">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                        <Plus className="h-6 w-6 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold">Add Custom Token</h3>
+                        <p className="text-sm text-muted-foreground">Import ERC-20 tokens</p>
+                      </div>
+                    </div>
                   </CardContent>
-                </Card>
-              )}
+                </Link>
+              </Card>
             </div>
             ) : null}
           </div>
