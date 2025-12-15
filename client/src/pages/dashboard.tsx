@@ -760,7 +760,7 @@ export default function Dashboard() {
               {chainsWithWallets.map((chain) => (
                 <div
                   key={chain.id}
-                  className={`p-3 cursor-pointer flex justify-center hover-elevate ${selectedChain?.id === chain.id ? 'bg-muted' : ''}`}
+                  className={`p-3 cursor-pointer flex justify-center hover-elevate ${selectedChain?.id === chain.id ? 'bg-muted border-r-2 border-primary' : ''}`}
                   onClick={() => {
                     setSelectedChain(chain);
                     setSelectedWallet(null);
