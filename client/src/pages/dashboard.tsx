@@ -333,7 +333,7 @@ function DashboardSkeleton() {
 }
 
 export default function Dashboard() {
-  const { isConnected, isUnlocked, chains, wallets, refreshBalances, topAssets, enabledAssetIds, isLoadingAssets, refreshTopAssets, createAdditionalWallet, createWalletWithNewSeed, walletMode, isLoading, selectedAccountIndex, setSelectedAccountIndex, availableAccounts, visibleWallets, customTokens, balanceCacheStatus } = useWallet();
+  const { isConnected, isUnlocked, chains, wallets, refreshBalances, refreshWalletBalance, topAssets, enabledAssetIds, isLoadingAssets, refreshTopAssets, createAdditionalWallet, createWalletWithNewSeed, walletMode, isLoading, selectedAccountIndex, setSelectedAccountIndex, availableAccounts, visibleWallets, customTokens, balanceCacheStatus } = useWallet();
   const { toast } = useToast();
   const [prices, setPrices] = useState<PriceData>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -446,10 +446,15 @@ export default function Dashboard() {
   useEffect(() => {
     if (wallets.length === 0) return;
     const balanceInterval = setInterval(() => {
-      refreshBalances();
+      // Only refresh selected wallet when viewing tokens, otherwise refresh all
+      if (selectedWallet && viewLevel === 'tokens') {
+        refreshWalletBalance(selectedWallet.id);
+      } else {
+        refreshBalances();
+      }
     }, 5000);
     return () => clearInterval(balanceInterval);
-  }, [wallets.length, refreshBalances]);
+  }, [wallets.length, refreshBalances, refreshWalletBalance, selectedWallet, viewLevel]);
   
   const displayChains = chains;
   const displayWallets = visibleWallets;

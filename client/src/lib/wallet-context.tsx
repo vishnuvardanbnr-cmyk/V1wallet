@@ -42,6 +42,7 @@ interface WalletContextType {
   disconnectDevice: () => Promise<void>;
   deriveWallets: () => Promise<void>;
   refreshBalances: () => Promise<void>;
+  refreshWalletBalance: (walletId: string) => Promise<void>;
   refreshTransactions: () => Promise<void>;
   resetSessionTimeout: () => void;
   isLoading: boolean;
@@ -1174,6 +1175,43 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   }, [chains, storageInitialized, walletMode, softWallets, hardWallets]);
 
+  const refreshWalletBalance = useCallback(async (walletId: string) => {
+    const currentWallets = walletMode === "soft_wallet" ? softWallets : hardWallets;
+    const wallet = currentWallets.find(w => w.id === walletId);
+    if (!wallet) return;
+
+    const chain = chains.find(c => c.id === wallet.chainId);
+    if (!chain) return;
+
+    try {
+      const customRpcUrl = !chain.isDefault && chain.rpcUrl ? chain.rpcUrl : undefined;
+      const balance = await getUniversalBalance(wallet.address, chain.chainId, chain.symbol, customRpcUrl);
+
+      const updatedWallet = { ...wallet, balance };
+
+      const updateWalletInList = (list: Wallet[]) =>
+        list.map(w => w.id === walletId ? updatedWallet : w);
+
+      setWallets(prev => updateWalletInList(prev));
+      if (walletMode === "soft_wallet") {
+        setSoftWallets(prev => updateWalletInList(prev));
+      } else {
+        setHardWallets(prev => updateWalletInList(prev));
+      }
+
+      if (storageInitialized) {
+        await clientStorage.setCachedBalances([{
+          address: wallet.address,
+          chainSymbol: chain.symbol,
+          chainId: chain.chainId,
+          balance,
+        }]);
+      }
+    } catch (err) {
+      console.error(`Failed to fetch balance for wallet ${walletId}:`, err);
+    }
+  }, [chains, storageInitialized, walletMode, softWallets, hardWallets]);
+
   const refreshTransactions = useCallback(async () => {
     if (wallets.length === 0 || chains.length === 0) return;
     
@@ -1623,6 +1661,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         disconnectDevice,
         deriveWallets,
         refreshBalances,
+        refreshWalletBalance,
         refreshTransactions,
         resetSessionTimeout,
         isLoading,
