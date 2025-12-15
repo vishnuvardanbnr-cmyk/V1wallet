@@ -16,7 +16,6 @@ import Transfer from "@/pages/transfer";
 import Chains from "@/pages/chains";
 import Settings from "@/pages/settings";
 import SetupGuide from "@/pages/setup-guide";
-import WalletDetail from "@/pages/wallet-detail";
 import ManageCrypto from "@/pages/manage-crypto";
 import DApps from "@/pages/dapps";
 import DAppBrowser from "@/pages/dapp-browser";
@@ -27,7 +26,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/wallet/:chainId" component={WalletDetail} />
       <Route path="/wallet/:chainId/token/:tokenId" component={TokenDetail} />
       <Route path="/transfer" component={Transfer} />
       <Route path="/chains" component={Chains} />

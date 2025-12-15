@@ -294,7 +294,7 @@ function CombinedAssetCard({ asset, wallet, chain, prices, tokenBalance }: Combi
 
   if (hasWallet) {
     return (
-      <Link href={`/wallet/${chain.id}?asset=${asset.id}`}>
+      <Link href={`/wallet/${chain.id}/token/native`}>
         {cardContent}
       </Link>
     );
