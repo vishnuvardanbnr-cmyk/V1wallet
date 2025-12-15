@@ -921,13 +921,13 @@ export default function Dashboard() {
 
             {/* Action Buttons - Blue Pill Style */}
             <div className="flex gap-3 px-4 pb-4">
-              <Link href="/transfer?type=send" className="flex-1">
+              <Link href={`/transfer?type=send${selectedChain ? `&chain=${selectedChain.id}` : ''}`} className="flex-1">
                 <Button className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" data-testid="button-send">
                   <ArrowUpRight className="h-4 w-4 mr-2" />
                   Send
                 </Button>
               </Link>
-              <Link href="/transfer?type=receive" className="flex-1">
+              <Link href={`/transfer?type=receive${selectedChain ? `&chain=${selectedChain.id}` : ''}`} className="flex-1">
                 <Button className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" data-testid="button-receive">
                   <ArrowDownLeft className="h-4 w-4 mr-2" />
                   Receive
