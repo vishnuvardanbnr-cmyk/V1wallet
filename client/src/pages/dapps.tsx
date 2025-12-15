@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link2, Link2Off, QrCode, ExternalLink, Loader2, AlertCircle, Check, X, Shield, Globe, RefreshCw, Home, ChevronDown } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -284,6 +285,7 @@ export default function DApps() {
     <div className="flex flex-col h-full">
       <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-2">
         <div className="flex items-center gap-2">
+          <BackButton />
           <Button
             size="icon"
             variant="ghost"

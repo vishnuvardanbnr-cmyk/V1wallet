@@ -10,6 +10,7 @@ import {
   Shield,
   AlertCircle,
 } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -449,7 +450,10 @@ export default function Transfer() {
 
   return (
     <div className="p-6">
-      <h1 className="mb-6 text-3xl font-bold">Send / Receive</h1>
+      <div className="mb-6 flex items-center gap-3">
+        <BackButton />
+        <h1 className="text-3xl font-bold">Send / Receive</h1>
+      </div>
 
       <Card className="max-w-lg mx-auto">
         <CardContent className="p-6">

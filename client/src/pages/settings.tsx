@@ -11,6 +11,7 @@ import {
   Trash2,
   CheckCircle,
 } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -183,7 +184,10 @@ export default function Settings() {
 
   return (
     <div className="p-6">
-      <h1 className="mb-6 text-3xl font-bold">Settings</h1>
+      <div className="mb-6 flex items-center gap-3">
+        <BackButton />
+        <h1 className="text-3xl font-bold">Settings</h1>
+      </div>
 
       <div className="space-y-6 max-w-2xl">
         <Card>

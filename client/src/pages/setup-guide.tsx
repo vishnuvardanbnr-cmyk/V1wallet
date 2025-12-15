@@ -11,6 +11,7 @@ import {
   Wifi,
   Lock,
 } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +82,10 @@ export default function SetupGuide() {
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Hardware Wallet Setup Guide</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <BackButton />
+          <h1 className="text-3xl font-bold">Hardware Wallet Setup Guide</h1>
+        </div>
         <p className="text-muted-foreground">
           Build your own hardware wallet with Raspberry Pi Pico H ($8) or Raspberry Pi 4 ($50)
         </p>

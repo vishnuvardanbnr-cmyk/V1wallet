@@ -23,7 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, TrendingUp, TrendingDown, RefreshCw, CheckSquare, Square, Plus, Trash2, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, RefreshCw, CheckSquare, Square, Plus, Trash2, Loader2, AlertCircle } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { getTokenInfo } from "@/lib/blockchain";
 import { Link, useSearch } from "wouter";
 
@@ -204,15 +205,12 @@ export default function ManageCrypto() {
     <div className="container mx-auto p-6 max-w-4xl">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          {isChainSpecific && (
-            <Link href="/" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 w-fit">
-              <ArrowLeft className="h-4 w-4" />
-              Back to Dashboard
-            </Link>
-          )}
-          <h1 className="text-2xl font-semibold" data-testid="text-page-title">
-            {isChainSpecific ? `Add ${tokenTypeLabel} Token` : 'Manage Crypto'}
-          </h1>
+          <div className="flex items-center gap-3 mb-2">
+            <BackButton />
+            <h1 className="text-2xl font-semibold" data-testid="text-page-title">
+              {isChainSpecific ? `Add ${tokenTypeLabel} Token` : 'Manage Crypto'}
+            </h1>
+          </div>
           <p className="text-muted-foreground">
             {isChainSpecific 
               ? `Add a custom ${tokenTypeLabel} token to track in your ${chainData?.name || chainFromUrl} wallet.`

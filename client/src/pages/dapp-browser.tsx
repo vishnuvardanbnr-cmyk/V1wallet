@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, RefreshCw, ExternalLink, ChevronDown, Globe, X, Home } from "lucide-react";
+import { RefreshCw, ExternalLink, ChevronDown, Globe, X, Home } from "lucide-react";
+import { BackButton } from "@/components/back-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,14 +109,7 @@ export default function DAppBrowser() {
     <div className="flex flex-col h-full">
       <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-2">
         <div className="flex items-center gap-2">
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => setLocation("/dapps")}
-            data-testid="button-back-dapps"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+          <BackButton fallbackPath="/dapps" />
 
           <Button
             size="icon"
