@@ -603,8 +603,9 @@ export default function Dashboard() {
         setSeedPinInput("");
         setWalletCreationType("derive");
       }
-    } catch (err) {
-      toast({ title: "Error", description: "Failed to create new wallet", variant: "destructive" });
+    } catch (err: any) {
+      const errorMsg = err?.message || "Failed to create new wallet";
+      toast({ title: "Error", description: errorMsg, variant: "destructive" });
     }
   };
 
