@@ -117,6 +117,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const isModeSwitchingRef = useRef<boolean>(false);
   // Track cache loading per mode - only load once per mode
   const hasLoadedCacheForModeRef = useRef<{ soft: boolean; hard: boolean }>({ soft: false, hard: false });
+  // Track if custom chains have been loaded initially
+  const hasLoadedCustomChainsRef = useRef<boolean>(false);
 
   // Compute available accounts from wallets (unique account indices with labels)
   const availableAccounts = useMemo(() => {
@@ -1237,7 +1239,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (storageInitialized) {
+    if (storageInitialized && !hasLoadedCustomChainsRef.current) {
+      hasLoadedCustomChainsRef.current = true;
       loadCustomChains();
     }
   }, [storageInitialized, loadCustomChains]);

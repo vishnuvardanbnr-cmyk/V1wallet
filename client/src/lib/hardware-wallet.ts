@@ -128,6 +128,12 @@ class HardwareWalletService {
     this.listeners.forEach(listener => listener(this.getState()));
   }
 
+  isMobileDevice(): boolean {
+    if (typeof navigator === "undefined") return false;
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 0 && /Mobile|Tablet/i.test(navigator.userAgent));
+  }
+
   isWebHIDSupported(): boolean {
     return typeof navigator !== "undefined" && "hid" in navigator;
   }
@@ -151,8 +157,11 @@ class HardwareWalletService {
     
     if (!this.isWebSerialSupported()) {
       console.log("[HardwareWallet] WebSerial not supported");
+      const isMobile = this.isMobileDevice();
       this.setState({ 
-        error: "WebSerial is not supported in this browser. Please use Chrome or Edge.",
+        error: isMobile 
+          ? "Hardware wallet connection is not supported on mobile browsers. Please use a desktop browser (Chrome or Edge) or connect via WalletConnect."
+          : "WebSerial is not supported in this browser. Please use Chrome or Edge on desktop.",
         status: "disconnected"
       });
       return false;
