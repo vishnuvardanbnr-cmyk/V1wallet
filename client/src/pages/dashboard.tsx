@@ -766,9 +766,6 @@ export default function Dashboard() {
         }
       }
       
-      // Refresh balances after all chains are added
-      await refreshBalances();
-      
       // Clear only successfully added chains from selection
       if (successfulChainIds.length > 0) {
         setSelectedChainIds(prev => {
