@@ -678,9 +678,20 @@ export default function Dashboard() {
 
   // Handle adding a new chain (create wallet for that chain)
   const handleAddChain = async (chain: Chain) => {
+    // Haptic feedback on tap
+    if (navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+    
     try {
       setAddingChainId(chain.id);
       await createAdditionalWallet(undefined, chain.id);
+      
+      // Success haptic feedback
+      if (navigator.vibrate) {
+        navigator.vibrate([50, 30, 50]);
+      }
+      
       toast({ 
         title: "Chain Added", 
         description: `${chain.name} has been added to your wallet.` 
@@ -689,6 +700,11 @@ export default function Dashboard() {
       setSelectedChain(chain);
       setViewLevel('wallets');
     } catch (err: any) {
+      // Error haptic feedback
+      if (navigator.vibrate) {
+        navigator.vibrate([100, 50, 100]);
+      }
+      
       toast({ 
         title: "Error", 
         description: err?.message || "Failed to add chain", 
@@ -878,17 +894,36 @@ export default function Dashboard() {
           {/* Right Column: Wallet List for Selected Chain */}
           <div className="flex-1 min-h-0 overflow-y-auto p-2 sm:p-4" style={{ overscrollBehavior: 'contain' }}>
             {!selectedChain ? (
-              <div className="flex flex-col h-full">
+              <div className="flex flex-col h-full relative">
                 <div className="flex-1 overflow-y-auto space-y-6 pb-20">
-                  {/* Section 1: Previously Added Chains */}
-                  {chainsWithWallets.length > 0 && (
+                  {/* Loading shimmer when fetching chains */}
+                  {isLoading && chains.length === 0 && (
                     <div>
-                      <h3 className="font-semibold text-lg mb-3">Your Chains</h3>
+                      <div className="h-6 w-32 bg-muted rounded animate-pulse mb-3" />
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 8).map((chain) => (
+                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                          <Card key={i} data-testid={`skeleton-chain-${i}`}>
+                            <CardContent className="p-3 flex flex-col items-center gap-2">
+                              <Skeleton className="h-10 w-10 rounded-full" />
+                              <Skeleton className="h-3 w-16" />
+                              <Skeleton className="h-3 w-12" />
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Section 1: Previously Added Chains */}
+                  {!isLoading && chainsWithWallets.length > 0 && (
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3" data-testid="text-your-chains">Your Chains</h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 8).map((chain, index) => (
                           <Card
                             key={chain.id}
-                            className="hover-elevate cursor-pointer relative"
+                            className="hover-elevate cursor-pointer relative transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
+                            style={{ animationDelay: `${index * 50}ms` }}
                             onClick={() => {
                               setSelectedChain(chain);
                               setSelectedWallet(null);
@@ -899,12 +934,12 @@ export default function Dashboard() {
                             <CardContent className="p-3 flex flex-col items-center gap-2">
                               <div className="relative">
                                 <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
-                                <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-green-500 flex items-center justify-center">
+                                <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-green-500 dark:bg-green-600 flex items-center justify-center shadow-sm">
                                   <Check className="h-2.5 w-2.5 text-white" />
                                 </div>
                               </div>
                               <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
-                              <span className="text-xs text-muted-foreground">{formatUSD(getChainUSDValue(chain))}</span>
+                              <span className="text-xs text-muted-foreground" data-testid={`text-balance-${chain.symbol}`}>{formatUSD(getChainUSDValue(chain))}</span>
                             </CardContent>
                           </Card>
                         ))}
@@ -922,29 +957,46 @@ export default function Dashboard() {
                     </div>
                   )}
 
+                  {/* Empty state when no chains added yet */}
+                  {!isLoading && chainsWithWallets.length === 0 && chainsWithoutWallets.length > 0 && (
+                    <div className="text-center py-8 px-4 bg-muted/30 rounded-lg border border-dashed" data-testid="empty-state-no-chains">
+                      <Wallet className="mx-auto h-10 w-10 text-muted-foreground/50 mb-3" />
+                      <p className="font-medium text-foreground mb-1">No chains added yet</p>
+                      <p className="text-sm text-muted-foreground">Add a blockchain network below to get started</p>
+                    </div>
+                  )}
+
                   {/* Section 2: Add New Chains */}
-                  {chainsWithoutWallets.length > 0 && (
+                  {!isLoading && chainsWithoutWallets.length > 0 && (
                     <div>
-                      <h3 className="font-semibold text-lg mb-3">Add New Chain</h3>
+                      <h3 className="font-semibold text-lg mb-3" data-testid="text-add-new-chain">Add New Chain</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {chainsWithoutWallets.map((chain) => (
+                        {chainsWithoutWallets.map((chain, index) => (
                           <Card
                             key={chain.id}
-                            className={`hover-elevate cursor-pointer transition-all ${addingChainId === chain.id ? 'ring-2 ring-primary scale-95' : ''}`}
+                            className={`hover-elevate cursor-pointer transition-all duration-300 ${addingChainId === chain.id ? 'ring-2 ring-primary scale-95 opacity-80' : ''}`}
+                            style={{ animationDelay: `${index * 30}ms` }}
                             onClick={() => handleAddChain(chain)}
                             data-testid={`card-add-chain-${chain.symbol}`}
                           >
                             <CardContent className="p-3 flex flex-col items-center gap-2">
                               <div className="relative">
-                                <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                                <ChainIcon 
+                                  symbol={chain.symbol} 
+                                  iconColor={chain.iconColor} 
+                                  size="lg" 
+                                  className={addingChainId === chain.id ? 'opacity-30' : ''}
+                                />
                                 {addingChainId === chain.id && (
                                   <div className="absolute inset-0 flex items-center justify-center">
-                                    <RefreshCw className="h-5 w-5 text-primary animate-spin" />
+                                    <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                                   </div>
                                 )}
                               </div>
                               <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
-                              <span className="text-xs text-primary font-medium">+ Add</span>
+                              <span className="text-xs text-primary font-medium">
+                                {addingChainId === chain.id ? 'Adding...' : '+ Add'}
+                              </span>
                             </CardContent>
                           </Card>
                         ))}
@@ -952,9 +1004,9 @@ export default function Dashboard() {
                     </div>
                   )}
 
-                  {/* Empty state if no chains at all */}
-                  {chainsWithWallets.length === 0 && chainsWithoutWallets.length === 0 && (
-                    <div className="text-center py-12">
+                  {/* Empty state if no chains at all (shouldn't happen normally) */}
+                  {!isLoading && chainsWithWallets.length === 0 && chainsWithoutWallets.length === 0 && (
+                    <div className="text-center py-12" data-testid="empty-state-no-available">
                       <Wallet className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
                       <p className="text-muted-foreground">No chains available</p>
                     </div>
