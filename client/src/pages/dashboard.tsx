@@ -753,9 +753,9 @@ export default function Dashboard() {
         </div>
 
         {/* Main Content - Side by Side Layout */}
-        <div className="flex flex-1 min-h-0">
+        <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* Left Column: Chain List (always visible) */}
-          <div className="w-20 border-r flex flex-col">
+          <div className="w-20 border-r flex flex-col min-h-0">
             <div className="p-2 border-b">
               <Dialog open={showCreateWalletDialog} onOpenChange={setShowCreateWalletDialog}>
                 <DialogTrigger asChild>
@@ -858,7 +858,7 @@ export default function Dashboard() {
           </div>
 
           {/* Right Column: Wallet List for Selected Chain */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4">
             {!selectedChain ? (
               <div className="h-full flex flex-col items-center justify-center text-center">
                 <Wallet className="h-12 w-12 text-muted-foreground/50 mb-4" />
