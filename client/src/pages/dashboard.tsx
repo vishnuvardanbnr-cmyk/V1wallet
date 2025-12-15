@@ -520,30 +520,30 @@ export default function Dashboard() {
 
   const hasWallets = displayWallets.length > 0;
 
-  // Get chains that have wallets - for the chain selection view
+  // Get chains that have wallets - for the chain selection view (use all wallets, not filtered by account)
   const chainsWithWallets = useMemo(() => {
-    const chainIds = new Set(displayWallets.map(w => w.chainId));
+    const chainIds = new Set(wallets.map(w => w.chainId));
     return displayChains.filter(c => chainIds.has(c.id));
-  }, [displayChains, displayWallets]);
+  }, [displayChains, wallets]);
 
-  // Calculate balance per chain
+  // Calculate balance per chain (across all wallets for the chain)
   const getChainBalance = (chain: Chain) => {
-    const walletsForChain = displayWallets.filter(w => w.chainId === chain.id);
+    const walletsForChain = wallets.filter(w => w.chainId === chain.id);
     return walletsForChain.reduce((sum, w) => sum + parseFloat(w.balance), 0);
   };
 
   const getChainUSDValue = (chain: Chain) => {
-    const walletsForChain = displayWallets.filter(w => w.chainId === chain.id);
+    const walletsForChain = wallets.filter(w => w.chainId === chain.id);
     return walletsForChain.reduce((sum, w) => {
       return sum + calculateUSDValue(w.balance, chain.symbol, prices);
     }, 0);
   };
 
-  // Get wallets for selected chain
+  // Get ALL wallets for selected chain (not filtered by account index)
   const walletsForSelectedChain = useMemo(() => {
     if (!selectedChain) return [];
-    return displayWallets.filter(w => w.chainId === selectedChain.id);
-  }, [selectedChain, displayWallets]);
+    return wallets.filter(w => w.chainId === selectedChain.id);
+  }, [selectedChain, wallets]);
 
   // Get tokens for selected wallet (native + ERC20 tokens on that chain)
   const tokensForSelectedWallet = useMemo(() => {
