@@ -753,24 +753,20 @@ export default function Dashboard() {
     try {
       const chainIdsArray = Array.from(selectedChainIds);
       
-      // Add all selected chains in parallel, tracking results per chain
-      const results = await Promise.allSettled(
-        chainIdsArray.map(chainId => createAdditionalWallet(undefined, chainId))
-      );
-      
-      // Separate successful and failed chains
+      // Add chains sequentially to avoid race conditions with wallet state
       const successfulChainIds: string[] = [];
       const failedChainIds: string[] = [];
       
-      results.forEach((result, index) => {
-        if (result.status === 'fulfilled') {
-          successfulChainIds.push(chainIdsArray[index]);
-        } else {
-          failedChainIds.push(chainIdsArray[index]);
+      for (const chainId of chainIdsArray) {
+        try {
+          await createAdditionalWallet(undefined, chainId);
+          successfulChainIds.push(chainId);
+        } catch {
+          failedChainIds.push(chainId);
         }
-      });
+      }
       
-      // Wait for wallet state to refresh before re-enabling selection
+      // Refresh balances after all chains are added
       await refreshBalances();
       
       // Clear only successfully added chains from selection
@@ -790,13 +786,6 @@ export default function Dashboard() {
           title: "Chains Added", 
           description: `${successfulChainIds.length} chain${successfulChainIds.length > 1 ? 's have' : ' has'} been added to your wallet.` 
         });
-        
-        // Navigate to first successfully added chain
-        const firstAddedChain = displayChains.find(c => c.id === successfulChainIds[0]);
-        if (firstAddedChain) {
-          setSelectedChain(firstAddedChain);
-          setViewLevel('wallets');
-        }
       }
       
       // Show error for failed chains
