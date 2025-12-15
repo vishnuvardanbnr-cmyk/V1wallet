@@ -1030,41 +1030,49 @@ export default function Dashboard() {
                   {/* Section 1: Previously Added Chains */}
                   {!isLoading && chainsWithWallets.length > 0 && (
                     <div>
-                      <h3 className="font-semibold text-lg mb-3" data-testid="text-your-chains">Your Chains</h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 8).map((chain, index) => (
+                      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-3 -mx-4 px-4 border-b mb-4">
+                        <h3 className="font-bold text-base tracking-tight" data-testid="text-your-chains">Your Chains</h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">{chainsWithWallets.length} network{chainsWithWallets.length !== 1 ? 's' : ''} active</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 6).map((chain, index) => (
                           <Card
                             key={chain.id}
-                            className="hover-elevate cursor-pointer relative transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
-                            style={{ animationDelay: `${index * 50}ms` }}
+                            className="hover-elevate cursor-pointer relative transition-all duration-200 active:scale-[0.98]"
                             onClick={() => {
+                              if (navigator.vibrate) navigator.vibrate(10);
                               setSelectedChain(chain);
                               setSelectedWallet(null);
                               setViewLevel('wallets');
                             }}
                             data-testid={`card-chain-${chain.symbol}`}
                           >
-                            <CardContent className="p-3 flex flex-col items-center gap-2">
+                            <CardContent className="p-4 flex flex-col items-center gap-3">
                               <div className="relative">
-                                <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
-                                <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-green-500 dark:bg-green-600 flex items-center justify-center shadow-sm">
-                                  <Check className="h-2.5 w-2.5 text-white" />
+                                <div className="h-14 w-14 rounded-full bg-muted/50 flex items-center justify-center">
+                                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                                </div>
+                                <div className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full bg-green-500 dark:bg-green-500 flex items-center justify-center ring-2 ring-background">
+                                  <Check className="h-3 w-3 text-white" />
                                 </div>
                               </div>
-                              <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
-                              <span className="text-xs text-muted-foreground" data-testid={`text-balance-${chain.symbol}`}>{formatUSD(getChainUSDValue(chain))}</span>
+                              <div className="text-center w-full">
+                                <span className="text-sm font-semibold block truncate">{chain.name}</span>
+                                <span className="text-sm font-medium text-foreground mt-1 block" data-testid={`text-balance-${chain.symbol}`}>{formatUSD(getChainUSDValue(chain))}</span>
+                              </div>
                             </CardContent>
                           </Card>
                         ))}
                       </div>
-                      {chainsWithWallets.length > 8 && (
+                      {chainsWithWallets.length > 6 && (
                         <Button
                           variant="ghost"
-                          className="w-full mt-2"
+                          className="w-full mt-3"
                           onClick={() => setShowAllAddedChains(!showAllAddedChains)}
                           data-testid="button-view-all-chains"
                         >
-                          {showAllAddedChains ? 'Show Less' : `View All (${chainsWithWallets.length})`}
+                          {showAllAddedChains ? 'Show Less' : `View All ${chainsWithWallets.length} Chains`}
+                          <ChevronRight className={`h-4 w-4 ml-1 transition-transform ${showAllAddedChains ? 'rotate-90' : ''}`} />
                         </Button>
                       )}
                     </div>
@@ -1072,62 +1080,74 @@ export default function Dashboard() {
 
                   {/* Empty state when no chains added yet */}
                   {!isLoading && chainsWithWallets.length === 0 && chainsWithoutWallets.length > 0 && (
-                    <div className="text-center py-8 px-4 bg-muted/30 rounded-lg border border-dashed" data-testid="empty-state-no-chains">
-                      <Wallet className="mx-auto h-10 w-10 text-muted-foreground/50 mb-3" />
-                      <p className="font-medium text-foreground mb-1">No chains added yet</p>
-                      <p className="text-sm text-muted-foreground">Add a blockchain network below to get started</p>
+                    <div className="text-center py-10 px-6 bg-gradient-to-b from-primary/5 to-transparent rounded-xl border border-dashed border-primary/20" data-testid="empty-state-no-chains">
+                      <div className="h-16 w-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Wallet className="h-8 w-8 text-primary" />
+                      </div>
+                      <p className="font-semibold text-lg text-foreground mb-1">Get Started</p>
+                      <p className="text-sm text-muted-foreground max-w-xs mx-auto">Select the blockchain networks you want to add to your wallet</p>
                     </div>
                   )}
 
                   {/* Section 2: Add New Chains - Multi-select */}
                   {!isLoading && chainsWithoutWallets.length > 0 && (
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-semibold text-lg" data-testid="text-add-new-chain">Select Chains to Add</h3>
-                        {selectedChainIds.size > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSelectedChainIds(new Set())}
-                            disabled={isConfirmingChains}
-                            data-testid="button-clear-selection"
-                          >
-                            Clear ({selectedChainIds.size})
-                          </Button>
-                        )}
+                    <div className="mt-2">
+                      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-3 -mx-4 px-4 border-b mb-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h3 className="font-bold text-base tracking-tight" data-testid="text-add-new-chain">Add Networks</h3>
+                            <p className="text-xs text-muted-foreground mt-0.5">{chainsWithoutWallets.length} available</p>
+                          </div>
+                          {selectedChainIds.size > 0 && (
+                            <Badge 
+                              variant="secondary" 
+                              className="cursor-pointer"
+                              onClick={() => !isConfirmingChains && setSelectedChainIds(new Set())}
+                              data-testid="button-clear-selection"
+                            >
+                              {selectedChainIds.size} selected
+                            </Badge>
+                          )}
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {chainsWithoutWallets.map((chain, index) => {
+                      <div className="grid grid-cols-2 gap-3">
+                        {chainsWithoutWallets.map((chain) => {
                           const isSelected = selectedChainIds.has(chain.id);
                           return (
                             <Card
                               key={chain.id}
-                              className={`hover-elevate cursor-pointer transition-all duration-300 ${
+                              className={`cursor-pointer transition-all duration-200 active:scale-[0.98] ${
                                 isSelected 
-                                  ? 'ring-2 ring-primary bg-primary/5' 
-                                  : ''
-                              } ${isConfirmingChains ? 'opacity-60 pointer-events-none' : ''}`}
-                              style={{ animationDelay: `${index * 30}ms` }}
-                              onClick={() => handleToggleChainSelection(chain.id)}
+                                  ? 'ring-2 ring-primary shadow-md shadow-primary/10' 
+                                  : 'hover-elevate'
+                              } ${isConfirmingChains ? 'opacity-50 pointer-events-none' : ''}`}
+                              onClick={() => {
+                                if (navigator.vibrate) navigator.vibrate(10);
+                                handleToggleChainSelection(chain.id);
+                              }}
                               data-testid={`card-add-chain-${chain.symbol}`}
                             >
-                              <CardContent className="p-3 flex flex-col items-center gap-2">
+                              <CardContent className="p-4 flex flex-col items-center gap-3">
                                 <div className="relative">
-                                  <ChainIcon 
-                                    symbol={chain.symbol} 
-                                    iconColor={chain.iconColor} 
-                                    size="lg" 
-                                  />
+                                  <div className={`h-14 w-14 rounded-full flex items-center justify-center transition-colors ${isSelected ? 'bg-primary/10' : 'bg-muted/50'}`}>
+                                    <ChainIcon 
+                                      symbol={chain.symbol} 
+                                      iconColor={chain.iconColor} 
+                                      size="lg" 
+                                    />
+                                  </div>
                                   {isSelected && (
-                                    <div className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary flex items-center justify-center shadow-sm">
+                                    <div className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary flex items-center justify-center ring-2 ring-background">
                                       <Check className="h-3 w-3 text-primary-foreground" />
                                     </div>
                                   )}
                                 </div>
-                                <span className="text-xs font-medium text-center truncate w-full">{chain.name}</span>
-                                <span className={`text-xs font-medium ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>
-                                  {isSelected ? 'Selected' : 'Tap to select'}
-                                </span>
+                                <div className="text-center w-full">
+                                  <span className="text-sm font-semibold block truncate">{chain.name}</span>
+                                  <span className={`text-xs mt-1 block ${isSelected ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
+                                    {isSelected ? 'Selected' : 'Tap to add'}
+                                  </span>
+                                </div>
                               </CardContent>
                             </Card>
                           );
@@ -1146,41 +1166,42 @@ export default function Dashboard() {
                 </div>
 
                 {/* Sticky Footer - Confirm Button or Add Custom Chain */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-background border-t space-y-2">
-                  {/* Confirm Selection Button - shows when chains are selected */}
-                  {selectedChainIds.size > 0 && (
-                    <Button 
-                      className="w-full" 
-                      onClick={handleConfirmSelectedChains}
-                      disabled={isConfirmingChains}
-                      data-testid="button-confirm-chains"
-                    >
-                      {isConfirmingChains ? (
-                        <>
-                          <div className="h-4 w-4 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                          Adding {selectedChainIds.size} Chain{selectedChainIds.size > 1 ? 's' : ''}...
-                        </>
-                      ) : (
-                        <>
-                          <Check className="h-4 w-4 mr-2" />
-                          Confirm Selection ({selectedChainIds.size})
-                        </>
-                      )}
-                    </Button>
-                  )}
-                  
-                  {/* Add Custom Chain Button */}
-                  <Dialog open={showAddCustomChainDialog} onOpenChange={setShowAddCustomChainDialog}>
-                    <DialogTrigger asChild>
+                <div className="absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t pb-[env(safe-area-inset-bottom)]">
+                  <div className="p-4 space-y-2">
+                    {/* Confirm Selection Button - shows when chains are selected */}
+                    {selectedChainIds.size > 0 && (
                       <Button 
-                        className="w-full" 
-                        variant={selectedChainIds.size > 0 ? "outline" : "default"}
-                        data-testid="button-add-custom-chain"
+                        className="w-full h-12 text-base font-semibold rounded-xl shadow-lg shadow-primary/20" 
+                        onClick={handleConfirmSelectedChains}
+                        disabled={isConfirmingChains}
+                        data-testid="button-confirm-chains"
                       >
-                        <Plus className="h-4 w-4 mr-2" />
-                        Add Custom Chain
+                        {isConfirmingChains ? (
+                          <>
+                            <div className="h-5 w-5 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                            Adding {selectedChainIds.size} Network{selectedChainIds.size > 1 ? 's' : ''}...
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-5 w-5 mr-2" />
+                            Add {selectedChainIds.size} Network{selectedChainIds.size > 1 ? 's' : ''}
+                          </>
+                        )}
                       </Button>
-                    </DialogTrigger>
+                    )}
+                    
+                    {/* Add Custom Chain Button */}
+                    <Dialog open={showAddCustomChainDialog} onOpenChange={setShowAddCustomChainDialog}>
+                      <DialogTrigger asChild>
+                        <Button 
+                          className={`w-full ${selectedChainIds.size > 0 ? 'h-10' : 'h-12 text-base font-semibold rounded-xl'}`}
+                          variant={selectedChainIds.size > 0 ? "ghost" : "outline"}
+                          data-testid="button-add-custom-chain"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Custom Network
+                        </Button>
+                      </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
                         <DialogTitle>Add Custom Chain</DialogTitle>
@@ -1262,7 +1283,8 @@ export default function Dashboard() {
                         </Button>
                       </DialogFooter>
                     </DialogContent>
-                  </Dialog>
+                    </Dialog>
+                  </div>
                 </div>
               </div>
             ) : viewLevel === 'wallets' ? (
