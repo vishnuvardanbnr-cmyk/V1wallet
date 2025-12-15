@@ -738,6 +738,16 @@ export default function Dashboard() {
   const handleConfirmSelectedChains = async () => {
     if (selectedChainIds.size === 0) return;
     
+    // Check if wallet is unlocked before attempting to add chains
+    if (!isUnlocked) {
+      toast({
+        title: "Wallet Locked",
+        description: "Please unlock your wallet first to add new networks.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setIsConfirmingChains(true);
     
     try {
