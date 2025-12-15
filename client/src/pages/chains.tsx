@@ -8,6 +8,7 @@ import {
   Trash2,
   Loader2,
   AlertCircle,
+  Edit2,
 } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -36,13 +37,17 @@ import {
 import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { ChainIcon } from "@/components/chain-icon";
+import { SeedVerificationModal } from "@/components/seed-verification-modal";
 import { HardwareStatusCard } from "@/components/hardware-status";
 import { getTokenInfo } from "@/lib/blockchain";
 import type { Chain, Token, Wallet } from "@shared/schema";
 import type { CustomToken } from "@/lib/client-storage";
 
-function ChainCard({ chain, wallet }: { chain: Chain; wallet?: Wallet }) {
+function ChainCard({ chain, wallet, onRename }: { chain: Chain; wallet?: Wallet; onRename?: (walletId: string, newLabel: string) => Promise<void> }) {
   const { toast } = useToast();
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
+  const [newLabel, setNewLabel] = useState(wallet?.label || chain.name);
+  const [isRenaming, setIsRenaming] = useState(false);
 
   const copyAddress = () => {
     if (wallet) {
@@ -54,6 +59,28 @@ function ChainCard({ chain, wallet }: { chain: Chain; wallet?: Wallet }) {
     }
   };
 
+  const handleRename = async () => {
+    if (!wallet || !onRename || !newLabel.trim()) return;
+    
+    setIsRenaming(true);
+    try {
+      await onRename(wallet.id, newLabel.trim());
+      toast({
+        title: "Wallet Renamed",
+        description: `Wallet renamed to "${newLabel.trim()}"`,
+      });
+      setShowRenameDialog(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to rename wallet",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+
   return (
     <Card className="overflow-hidden" data-testid={`card-chain-${chain.symbol}`}>
       <CardContent className="p-4">
@@ -61,7 +88,23 @@ function ChainCard({ chain, wallet }: { chain: Chain; wallet?: Wallet }) {
           <div className="flex items-center gap-3">
             <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
             <div>
-              <h3 className="font-semibold">{chain.name}</h3>
+              <div className="flex items-center gap-1">
+                <h3 className="font-semibold">{wallet?.label || chain.name}</h3>
+                {wallet && onRename && (
+                  <Button 
+                    size="icon" 
+                    variant="ghost" 
+                    className="h-6 w-6"
+                    onClick={() => {
+                      setNewLabel(wallet.label || chain.name);
+                      setShowRenameDialog(true);
+                    }}
+                    data-testid={`button-rename-${chain.symbol}`}
+                  >
+                    <Edit2 className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
               <p className="text-sm text-muted-foreground">{chain.symbol}</p>
             </div>
           </div>
@@ -114,6 +157,48 @@ function ChainCard({ chain, wallet }: { chain: Chain; wallet?: Wallet }) {
           </Button>
         )}
       </CardContent>
+
+      {/* Rename Dialog */}
+      <Dialog open={showRenameDialog} onOpenChange={setShowRenameDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename Wallet</DialogTitle>
+            <DialogDescription>
+              Give your {chain.name} wallet a custom name
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="wallet-name">Wallet Name</Label>
+            <Input
+              id="wallet-name"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              placeholder="My Wallet"
+              className="mt-2"
+              data-testid="input-rename-wallet"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowRenameDialog(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleRename} 
+              disabled={isRenaming || !newLabel.trim()}
+              data-testid="button-confirm-rename"
+            >
+              {isRenaming ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
@@ -623,10 +708,52 @@ function CustomTokenCard({ token, onRemove }: { token: CustomToken; onRemove: (i
   );
 }
 
+function AddNetworkCard({ chain, onClick }: { chain: Chain; onClick: () => void }) {
+  return (
+    <Card 
+      className="cursor-pointer hover-elevate active-elevate-2 transition-all" 
+      onClick={onClick}
+      data-testid={`card-add-network-${chain.symbol}`}
+    >
+      <CardContent className="flex flex-col items-center justify-center p-6 text-center">
+        <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+        <h3 className="mt-3 font-semibold">{chain.name}</h3>
+        <p className="text-xs text-muted-foreground mt-1">Tap to add</p>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Chains() {
-  const { wallets, isUnlocked, chains, customTokens, addCustomToken, removeCustomToken, addCustomChain, customChains } = useWallet();
+  const { 
+    wallets, 
+    isUnlocked, 
+    chains, 
+    customTokens, 
+    addCustomToken, 
+    removeCustomToken, 
+    addCustomChain, 
+    customChains,
+    pendingAddChain,
+    setPendingAddChain,
+    walletMode,
+    renameWallet,
+  } = useWallet();
   const hasWallet = wallets.length > 0;
   const [activeTab, setActiveTab] = useState("chains");
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+
+  // Separate chains into active (has wallet) and available (no wallet yet)
+  const activeChains = chains.filter(chain => wallets.some(w => w.chainId === chain.id));
+  const availableChains = chains.filter(chain => !wallets.some(w => w.chainId === chain.id));
+
+  const handleAddNetwork = (chain: Chain) => {
+    // For soft wallets, require seed verification
+    if (walletMode === "soft_wallet") {
+      setPendingAddChain({ chainId: chain.id, chainName: chain.name });
+      setShowVerificationModal(true);
+    }
+  };
 
   if (!hasWallet || !isUnlocked) {
     return (
@@ -654,7 +781,7 @@ export default function Chains() {
         <TabsList className="mb-6">
           <TabsTrigger value="chains" data-testid="tab-chains">
             <Layers className="mr-2 h-4 w-4" />
-            Networks ({chains.length})
+            Networks ({activeChains.length})
           </TabsTrigger>
           <TabsTrigger value="tokens" data-testid="tab-tokens">
             <Coins className="mr-2 h-4 w-4" />
@@ -662,13 +789,47 @@ export default function Chains() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="chains">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {chains.map((chain) => {
-              const wallet = wallets.find((w) => w.chainId === chain.id);
-              return <ChainCard key={chain.id} chain={chain} wallet={wallet} />;
-            })}
+        <TabsContent value="chains" className="space-y-8">
+          {/* Your Chains Section */}
+          <div>
+            <h2 className="text-lg font-semibold mb-2">Your Chains</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              {activeChains.length} network{activeChains.length !== 1 ? 's' : ''} active
+            </p>
+            {activeChains.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {activeChains.map((chain) => {
+                  const wallet = wallets.find((w) => w.chainId === chain.id);
+                  return <ChainCard key={chain.id} chain={chain} wallet={wallet} onRename={renameWallet} />;
+                })}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="py-8 text-center">
+                  <p className="text-muted-foreground">No active networks. Add one below.</p>
+                </CardContent>
+              </Card>
+            )}
           </div>
+
+          {/* Add Networks Section */}
+          {availableChains.length > 0 && (
+            <div>
+              <h2 className="text-lg font-semibold mb-2">Add Networks</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                {availableChains.length} available
+              </p>
+              <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+                {availableChains.map((chain) => (
+                  <AddNetworkCard 
+                    key={chain.id} 
+                    chain={chain} 
+                    onClick={() => handleAddNetwork(chain)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="tokens">
@@ -692,6 +853,12 @@ export default function Chains() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Seed Verification Modal */}
+      <SeedVerificationModal 
+        open={showVerificationModal && !!pendingAddChain}
+        onOpenChange={setShowVerificationModal}
+      />
     </div>
   );
 }

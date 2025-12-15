@@ -71,6 +71,15 @@ interface WalletContextType {
   addCustomChain: (chain: Omit<CustomChain, 'id' | 'addedAt'>) => Promise<CustomChain>;
   removeCustomChain: (id: string) => Promise<void>;
   balanceCacheStatus: { isStale: boolean; lastUpdated: number | null; isRefreshing: boolean };
+  // Secure add chain with seed verification
+  pendingAddChain: { chainId: string; chainName: string } | null;
+  setPendingAddChain: (chain: { chainId: string; chainName: string } | null) => void;
+  verifySeedForAddChain: (seedPhrase: string) => Promise<boolean>;
+  confirmAddChain: (customLabel?: string) => Promise<boolean>;
+  abortAddChain: () => void;
+  getSeedWordCount: () => number | null;
+  // Wallet rename
+  renameWallet: (walletId: string, newLabel: string) => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -110,6 +119,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     lastUpdated: null,
     isRefreshing: false,
   });
+  const [pendingAddChain, setPendingAddChain] = useState<{ chainId: string; chainName: string } | null>(null);
   
   // Ref to track mode switch operations and prevent race conditions
   const modeSwitchIdRef = useRef<number>(0);
@@ -1314,6 +1324,143 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   }, [storageInitialized, loadCustomChains]);
 
+  // Secure add chain: verify seed phrase before adding new chain
+  const verifySeedForAddChain = useCallback(async (inputSeedPhrase: string): Promise<boolean> => {
+    if (walletMode !== "soft_wallet") {
+      return false;
+    }
+    return await softWallet.verifySeedPhrase(inputSeedPhrase);
+  }, [walletMode]);
+
+  const getSeedWordCount = useCallback((): number | null => {
+    if (walletMode !== "soft_wallet") {
+      return null;
+    }
+    return softWallet.getSeedWordCount();
+  }, [walletMode]);
+
+  const confirmAddChain = useCallback(async (customLabel?: string): Promise<boolean> => {
+    if (!pendingAddChain) {
+      return false;
+    }
+
+    try {
+      // Derive wallet for the pending chain
+      const chainId = pendingAddChain.chainId;
+      const targetChain = chains.find(c => c.id === chainId);
+      if (!targetChain) {
+        setPendingAddChain(null);
+        return false;
+      }
+
+      // Derive address for this chain
+      const addresses = await softWallet.deriveAddresses([targetChain.symbol], 0);
+      if (addresses.length === 0) {
+        setPendingAddChain(null);
+        return false;
+      }
+
+      const address = addresses[0];
+      const newWallet: Wallet = {
+        id: `wallet-${chainId}-${Date.now()}`,
+        deviceId: "soft",
+        chainId: chainId,
+        address: address.address,
+        balance: "0",
+        isActive: true,
+        accountIndex: 0,
+        label: customLabel || targetChain.name,
+      };
+
+      // Update state
+      const currentWallets = walletMode === "soft_wallet" ? softWallets : hardWallets;
+      const updatedWallets = [...currentWallets, newWallet];
+      
+      if (walletMode === "soft_wallet") {
+        setSoftWallets(updatedWallets);
+      } else {
+        setHardWallets(updatedWallets);
+      }
+      setWallets(updatedWallets);
+
+      // Save to storage
+      if (storageInitialized) {
+        const walletsToSave: StoredWallet[] = updatedWallets.map(w => {
+          const chain = chains.find(c => c.id === w.chainId);
+          return {
+            id: w.id,
+            chainId: w.chainId,
+            chainName: chain?.name || "",
+            chainSymbol: chain?.symbol || "",
+            address: w.address,
+            balance: w.balance,
+            path: `m/44'/${chain?.symbol === 'ETH' ? '60' : chain?.symbol === 'BTC' ? '0' : '501'}'/0'/0/${w.accountIndex}`,
+            lastUpdated: new Date().toISOString(),
+            accountIndex: w.accountIndex,
+            label: w.label,
+          };
+        });
+        
+        if (walletMode === "soft_wallet") {
+          await clientStorage.saveSoftWalletData(walletsToSave);
+        } else {
+          await clientStorage.saveHardWalletData(walletsToSave);
+        }
+      }
+
+      setPendingAddChain(null);
+      return true;
+    } catch (err) {
+      console.error("Failed to add chain:", err);
+      setPendingAddChain(null);
+      return false;
+    }
+  }, [pendingAddChain, chains, walletMode, softWallets, hardWallets, storageInitialized]);
+
+  const abortAddChain = useCallback(() => {
+    setPendingAddChain(null);
+  }, []);
+
+  // Rename wallet
+  const renameWallet = useCallback(async (walletId: string, newLabel: string): Promise<void> => {
+    const currentWallets = walletMode === "soft_wallet" ? softWallets : hardWallets;
+    const updatedWallets = currentWallets.map(w => 
+      w.id === walletId ? { ...w, label: newLabel } : w
+    );
+
+    if (walletMode === "soft_wallet") {
+      setSoftWallets(updatedWallets);
+    } else {
+      setHardWallets(updatedWallets);
+    }
+    setWallets(updatedWallets);
+
+    // Save to storage
+    if (storageInitialized) {
+      const walletsToSave: StoredWallet[] = updatedWallets.map(w => {
+        const chain = chains.find(c => c.id === w.chainId);
+        return {
+          id: w.id,
+          chainId: w.chainId,
+          chainName: chain?.name || "",
+          chainSymbol: chain?.symbol || "",
+          address: w.address,
+          balance: w.balance,
+          path: `m/44'/${chain?.symbol === 'ETH' ? '60' : chain?.symbol === 'BTC' ? '0' : '501'}'/0'/0/${w.accountIndex}`,
+          lastUpdated: new Date().toISOString(),
+          accountIndex: w.accountIndex,
+          label: w.label,
+        };
+      });
+      
+      if (walletMode === "soft_wallet") {
+        await clientStorage.saveSoftWalletData(walletsToSave);
+      } else {
+        await clientStorage.saveHardWalletData(walletsToSave);
+      }
+    }
+  }, [walletMode, softWallets, hardWallets, chains, storageInitialized]);
+
   const createAdditionalWallet = useCallback(async (label?: string, chainId?: string) => {
     // Check unlock status based on wallet mode
     if (walletMode === "soft_wallet") {
@@ -1618,6 +1765,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         addCustomChain,
         removeCustomChain,
         balanceCacheStatus,
+        pendingAddChain,
+        setPendingAddChain,
+        verifySeedForAddChain,
+        confirmAddChain,
+        abortAddChain,
+        getSeedWordCount,
+        renameWallet,
       }}
     >
       {children}

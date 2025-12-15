@@ -312,6 +312,39 @@ class SoftWallet {
     return this.state.status === "unlocked";
   }
 
+  // Verify a seed phrase matches the stored wallet's seed
+  async verifySeedPhrase(inputSeedPhrase: string): Promise<boolean> {
+    if (this.state.status !== "unlocked" || !this.decryptedSeed) {
+      return false;
+    }
+    
+    // Normalize the input: trim, lowercase, collapse whitespace
+    const inputWords = inputSeedPhrase.trim().toLowerCase().split(/\s+/);
+    const storedWords = this.decryptedSeed.split(" ");
+    
+    // Must have same number of words
+    if (inputWords.length !== storedWords.length) {
+      return false;
+    }
+    
+    // Compare each word
+    for (let i = 0; i < inputWords.length; i++) {
+      if (inputWords[i] !== storedWords[i]) {
+        return false;
+      }
+    }
+    
+    return true;
+  }
+
+  // Get the word count of the stored seed (12 or 24)
+  getSeedWordCount(): number | null {
+    if (this.state.status !== "unlocked" || !this.decryptedSeed) {
+      return null;
+    }
+    return this.decryptedSeed.split(" ").length;
+  }
+
   async signTransaction(unsignedTx: TransactionRequest): Promise<string | null> {
     if (this.state.status !== "unlocked" || !this.decryptedSeed) {
       this.setState({ error: "Wallet must be unlocked to sign transactions" });
