@@ -670,12 +670,12 @@ export default function Dashboard() {
   if (walletMode === "soft_wallet") {
     return (
       <div className="h-screen bg-background flex flex-col">
-        {/* Header - Clean Design */}
-        <div className="shrink-0 bg-background">
-          {/* Title Row */}
-          <div className="flex items-center justify-between px-4 py-3 border-b">
-            <div className="flex items-center gap-2">
-              {viewLevel !== 'chains' && (
+        {/* Header - Only show full header when chain is selected */}
+        {viewLevel !== 'chains' && (
+          <div className="shrink-0 bg-background">
+            {/* Title Row */}
+            <div className="flex items-center justify-between px-4 py-3 border-b">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={handleBack}
                   className="text-muted-foreground hover:text-foreground"
@@ -683,113 +683,112 @@ export default function Dashboard() {
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
-              )}
-              <span className="font-semibold">
-                {viewLevel === 'chains' && 'My Wallet'}
-                {viewLevel === 'wallets' && `${selectedChain?.name}`}
-                {viewLevel === 'tokens' && `${selectedChain?.name} Wallet`}
-              </span>
-            </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={handleRefresh}
-              disabled={isRefreshing || balanceCacheStatus.isRefreshing}
-              data-testid="button-refresh-portfolio"
-            >
-              <RefreshCw className={`h-4 w-4 ${isRefreshing || balanceCacheStatus.isRefreshing ? "animate-spin" : ""}`} />
-            </Button>
-          </div>
-          
-          {/* Balance Display */}
-          <div className="text-center py-4 px-4">
-            <p className="text-sm text-muted-foreground mb-1">
-              {viewLevel === 'tokens' && selectedWallet ? 'Wallet Balance' : 'Total Balance'}
-            </p>
-            <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
-              {formatUSD(viewLevel === 'tokens' && selectedWallet ? selectedWalletUSDValue : totalUSDValue)}
-            </h2>
-          </div>
-
-          {/* Action Buttons - Blue Pill Style */}
-          <div className="flex gap-3 px-4 pb-4">
-            <Link href="/transfer?type=send" className="flex-1">
-              <Button className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" data-testid="button-send">
-                <ArrowUpRight className="h-4 w-4 mr-2" />
-                Send
-              </Button>
-            </Link>
-            <Link href="/transfer?type=receive" className="flex-1">
-              <Button className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" data-testid="button-receive">
-                <ArrowDownLeft className="h-4 w-4 mr-2" />
-                Receive
-              </Button>
-            </Link>
-          </div>
-
-          {/* Breadcrumb Navigation */}
-          <div className="flex items-center gap-2 px-4 py-2 bg-muted/40 text-sm border-y">
-            <button 
-              onClick={() => { setViewLevel('chains'); setSelectedChain(null); setSelectedWallet(null); }}
-              className={`${viewLevel === 'chains' ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-              data-testid="breadcrumb-chains"
-            >
-              Chains
-            </button>
-            {selectedChain && (
-              <>
-                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                {viewLevel === 'tokens' ? (
-                  <Select
-                    value={selectedChain.id}
-                    onValueChange={(chainId) => {
-                      const chain = chainsWithWallets.find(c => c.id === chainId);
-                      if (chain) {
-                        setSelectedChain(chain);
-                        setSelectedWallet(null);
-                        setViewLevel('wallets');
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="h-auto text-sm border-0 bg-transparent px-0 py-0 gap-1 w-auto" data-testid="select-chain-dropdown">
-                      <div className="flex items-center gap-2">
-                        <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
-                        <span>{selectedChain.name}</span>
-                      </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {chainsWithWallets.map((chain) => (
-                        <SelectItem key={chain.id} value={chain.id} data-testid={`select-chain-option-${chain.symbol}`}>
-                          <div className="flex items-center gap-2">
-                            <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
-                            <span>{chain.name}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <button 
-                    onClick={() => { setViewLevel('wallets'); setSelectedWallet(null); }}
-                    className={`flex items-center gap-2 ${viewLevel === 'wallets' ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                    data-testid="breadcrumb-wallets"
-                  >
-                    <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
-                    {selectedChain.name}
-                  </button>
-                )}
-              </>
-            )}
-            {selectedWallet && (
-              <>
-                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                <span className="font-medium text-foreground" data-testid="breadcrumb-tokens">
-                  Tokens
+                <span className="font-semibold">
+                  {viewLevel === 'wallets' && `${selectedChain?.name}`}
+                  {viewLevel === 'tokens' && `${selectedChain?.name} Wallet`}
                 </span>
-              </>
-            )}
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={handleRefresh}
+                disabled={isRefreshing || balanceCacheStatus.isRefreshing}
+                data-testid="button-refresh-portfolio"
+              >
+                <RefreshCw className={`h-4 w-4 ${isRefreshing || balanceCacheStatus.isRefreshing ? "animate-spin" : ""}`} />
+              </Button>
+            </div>
+            
+            {/* Balance Display */}
+            <div className="text-center py-4 px-4">
+              <p className="text-sm text-muted-foreground mb-1">
+                {viewLevel === 'tokens' && selectedWallet ? 'Wallet Balance' : 'Total Balance'}
+              </p>
+              <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
+                {formatUSD(viewLevel === 'tokens' && selectedWallet ? selectedWalletUSDValue : totalUSDValue)}
+              </h2>
+            </div>
+
+            {/* Action Buttons - Blue Pill Style */}
+            <div className="flex gap-3 px-4 pb-4">
+              <Link href="/transfer?type=send" className="flex-1">
+                <Button className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" data-testid="button-send">
+                  <ArrowUpRight className="h-4 w-4 mr-2" />
+                  Send
+                </Button>
+              </Link>
+              <Link href="/transfer?type=receive" className="flex-1">
+                <Button className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" data-testid="button-receive">
+                  <ArrowDownLeft className="h-4 w-4 mr-2" />
+                  Receive
+                </Button>
+              </Link>
+            </div>
+
+            {/* Breadcrumb Navigation */}
+            <div className="flex items-center gap-2 px-4 py-2 bg-muted/40 text-sm border-y">
+              <button 
+                onClick={() => { setViewLevel('chains'); setSelectedChain(null); setSelectedWallet(null); }}
+                className="text-muted-foreground hover:text-foreground"
+                data-testid="breadcrumb-chains"
+              >
+                Chains
+              </button>
+              {selectedChain && (
+                <>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  {viewLevel === 'tokens' ? (
+                    <Select
+                      value={selectedChain.id}
+                      onValueChange={(chainId) => {
+                        const chain = chainsWithWallets.find(c => c.id === chainId);
+                        if (chain) {
+                          setSelectedChain(chain);
+                          setSelectedWallet(null);
+                          setViewLevel('wallets');
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="h-auto text-sm border-0 bg-transparent px-0 py-0 gap-1 w-auto" data-testid="select-chain-dropdown">
+                        <div className="flex items-center gap-2">
+                          <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
+                          <span>{selectedChain.name}</span>
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {chainsWithWallets.map((chain) => (
+                          <SelectItem key={chain.id} value={chain.id} data-testid={`select-chain-option-${chain.symbol}`}>
+                            <div className="flex items-center gap-2">
+                              <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                              <span>{chain.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <button 
+                      onClick={() => { setViewLevel('wallets'); setSelectedWallet(null); }}
+                      className={`flex items-center gap-2 ${viewLevel === 'wallets' ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      data-testid="breadcrumb-wallets"
+                    >
+                      <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
+                      {selectedChain.name}
+                    </button>
+                  )}
+                </>
+              )}
+              {selectedWallet && (
+                <>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span className="font-medium text-foreground" data-testid="breadcrumb-tokens">
+                    Tokens
+                  </span>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Main Content - Side by Side Layout */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
