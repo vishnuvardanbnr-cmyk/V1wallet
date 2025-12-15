@@ -811,9 +811,12 @@ export default function Dashboard() {
   // TokenPocket-style layout for Soft Wallet
   if (walletMode === "soft_wallet") {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background relative">
+        {/* Animated Mesh Gradient Background */}
+        <div className="mesh-bg" />
+        
         {/* Header with Balance */}
-        <div className="bg-card border rounded-xl mx-4 mt-4 p-4">
+        <div className="glass-card hero-balance rounded-xl mx-4 mt-4 p-4 relative z-10">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               {availableAccounts.length > 1 ? (
@@ -850,7 +853,7 @@ export default function Dashboard() {
           </div>
           
           <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-3xl font-bold" data-testid="text-portfolio-value">
+            <h2 className="text-3xl font-bold gradient-text balance-glow" data-testid="text-portfolio-value">
               {formatUSD(totalUSDValue)}
             </h2>
             {balanceCacheStatus.isRefreshing && (
@@ -861,13 +864,13 @@ export default function Dashboard() {
           {/* Send/Receive Buttons */}
           <div className="flex gap-3">
             <Link href="/transfer?type=send" className="flex-1">
-              <Button variant="outline" className="w-full">
+              <Button variant="default" className="w-full holo-button">
                 <ArrowUpRight className="h-4 w-4 mr-2" />
                 Send
               </Button>
             </Link>
             <Link href="/transfer?type=receive" className="flex-1">
-              <Button variant="outline" className="w-full">
+              <Button variant="default" className="w-full holo-button">
                 <ArrowDownLeft className="h-4 w-4 mr-2" />
                 Receive
               </Button>
@@ -876,9 +879,9 @@ export default function Dashboard() {
         </div>
 
         {/* Main Content with Left Sidebar */}
-        <div className="flex mt-4" style={{ height: 'calc(100vh - 200px)' }}>
-          {/* Left Chain Sidebar */}
-          <div className="w-16 flex flex-col items-center gap-2 py-4 border-r overflow-y-auto">
+        <div className="flex mt-4 relative z-10" style={{ height: 'calc(100vh - 200px)' }}>
+          {/* Left Chain Sidebar - Orbital Style */}
+          <div className="w-20 flex flex-col items-center gap-3 py-4 glass-card border-r overflow-y-auto mx-2 rounded-xl">
             {/* Show chains that have wallets */}
             {chains
               .filter(chain => displayWallets.some(w => w.chainId === chain.id))
@@ -886,12 +889,16 @@ export default function Dashboard() {
                 <button
                   key={chain.symbol}
                   onClick={() => setSelectedChainForList(chain.symbol)}
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
-                    selectedChainForList === chain.symbol ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-accent'
+                  className={`w-12 h-12 rounded-full flex items-center justify-center transition-all orbital-chain ${
+                    selectedChainForList === chain.symbol 
+                      ? 'bg-primary/20 ring-2 ring-primary/50 selected' 
+                      : 'bg-muted/50 hover:bg-accent/50'
                   }`}
                   title={chain.name}
                 >
-                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                  <div className={selectedChainForList === chain.symbol ? 'chain-ring' : ''}>
+                    <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                  </div>
                 </button>
               ))}
           </div>
@@ -1081,7 +1088,7 @@ export default function Dashboard() {
                       href={`/wallet/${selectedChain.id}`}
                     >
                       <div 
-                        className="flex items-center gap-4 p-4 rounded-lg bg-card border hover:bg-accent/50 transition-colors cursor-pointer"
+                        className="flex items-center gap-4 p-4 rounded-xl glass-card asset-card-glow cursor-pointer"
                         data-testid={`wallet-row-${wallet.id}`}
                       >
                         {/* Chain Icon */}
