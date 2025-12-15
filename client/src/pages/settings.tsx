@@ -38,10 +38,11 @@ import { useWallet } from "@/lib/wallet-context";
 import { useToast } from "@/hooks/use-toast";
 import { HardwareStatusCard } from "@/components/hardware-status";
 import { hardwareWallet } from "@/lib/hardware-wallet";
+import { softWallet } from "@/lib/soft-wallet";
 import { clientStorage } from "@/lib/client-storage";
 
 export default function Settings() {
-  const { isUnlocked, hardwareState, setShowPinModal, setPinAction, lockWallet, disconnectDevice } = useWallet();
+  const { isUnlocked, hardwareState, walletMode, setShowPinModal, setPinAction, lockWallet, disconnectDevice } = useWallet();
   const { toast } = useToast();
   
   const [showSeedPhrase, setShowSeedPhrase] = useState(false);
@@ -101,7 +102,14 @@ export default function Settings() {
     }
     
     try {
-      const unlocked = await hardwareWallet.unlock(resetPin);
+      let unlocked = false;
+      
+      if (walletMode === "soft_wallet") {
+        unlocked = await softWallet.unlock(resetPin);
+      } else {
+        unlocked = await hardwareWallet.unlock(resetPin);
+      }
+      
       if (!unlocked) {
         setResetPinError("Incorrect PIN. Please try again.");
         return;
@@ -111,8 +119,16 @@ export default function Settings() {
       return;
     }
     
-    await clientStorage.clearAll();
-    await disconnectDevice();
+    if (walletMode === "soft_wallet") {
+      await clientStorage.clearSoftWallet();
+      await clientStorage.clearEncryptedSeed();
+      await clientStorage.clearAllWalletSeeds();
+      softWallet.lock();
+    } else {
+      await clientStorage.clearHardWallet();
+      await disconnectDevice();
+    }
+    
     setShowResetDialog(false);
     setResetPin("");
     setResetPinError("");
@@ -120,6 +136,8 @@ export default function Settings() {
       title: "Wallet Deleted",
       description: "Your wallet has been deleted. Please set up a new wallet.",
     });
+    
+    window.location.reload();
   };
 
   const startVerifyBackup = () => {
