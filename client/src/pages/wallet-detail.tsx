@@ -168,6 +168,7 @@ export default function WalletDetail() {
   const searchString = useSearch();
   const searchParams = new URLSearchParams(searchString);
   const assetId = searchParams.get('asset');
+  const [, navigate] = useLocation();
   
   const { chains, visibleWallets, topAssets, enabledAssetIds, refreshBalances, customTokens } = useWallet();
   const { toast } = useToast();
@@ -420,20 +421,20 @@ export default function WalletDetail() {
               </div>
             ) : (
               filteredTokens.map(token => (
-                <Link key={token.id} href={`/wallet/${chainId}/token/${token.isCustomToken ? token.id : 'native'}`}>
-                  <TokenRow
-                    assetId={token.id}
-                    symbol={token.symbol}
-                    name={token.name}
-                    image={token.image}
-                    price={token.price}
-                    priceChange24h={token.priceChange24h}
-                    balance={token.balance}
-                    usdValue={token.usdValue}
-                    chainSymbol={chain.symbol}
-                    isCustomToken={token.isCustomToken}
-                  />
-                </Link>
+                <TokenRow
+                  key={token.id}
+                  assetId={token.id}
+                  symbol={token.symbol}
+                  name={token.name}
+                  image={token.image}
+                  price={token.price}
+                  priceChange24h={token.priceChange24h}
+                  balance={token.balance}
+                  usdValue={token.usdValue}
+                  chainSymbol={chain.symbol}
+                  isCustomToken={token.isCustomToken}
+                  onClick={() => navigate(`/wallet/${chainId}/token/${token.isCustomToken ? token.id : 'native'}`)}
+                />
               ))
             )}
           </div>
