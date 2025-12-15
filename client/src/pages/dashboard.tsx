@@ -839,7 +839,7 @@ export default function Dashboard() {
                 </DialogContent>
               </Dialog>
             </div>
-            <div className="flex-1 overflow-y-auto py-2">
+            <div className="flex-1 overflow-y-auto py-2" style={{ overscrollBehavior: 'contain' }}>
               {chainsWithWallets.map((chain) => (
                 <div
                   key={chain.id}
@@ -858,7 +858,7 @@ export default function Dashboard() {
           </div>
 
           {/* Right Column: Wallet List for Selected Chain */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-4">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4" style={{ overscrollBehavior: 'contain' }}>
             {!selectedChain ? (
               <div className="h-full flex flex-col items-center justify-center text-center">
                 <Wallet className="h-12 w-12 text-muted-foreground/50 mb-4" />
